@@ -22,6 +22,7 @@ import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import java.io.File
+import app.utils.switchly.core.InstallSource
 import app.utils.switchly.core.Permissions
 import app.utils.switchly.core.SharedConfig
 import app.utils.switchly.display.AnimationScale
@@ -98,6 +99,7 @@ class QsTogglesChannel(
             "getDeviceInfo" -> result.success(
                 mapOf("packageName" to activity.packageName, "sdkInt" to Build.VERSION.SDK_INT),
             )
+            "getInstallSource" -> result.success(InstallSource.read(activity))
             "takeLaunchRoute" -> {
                 result.success(pendingRoute)
                 pendingRoute = null
@@ -232,6 +234,28 @@ class QsTogglesChannel(
                         activity.startActivity(intent)
                         result.success(true)
                     } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+            }
+            "openMailto" -> {
+                val recipient = call.argument<String>("to")
+                val subject = call.argument<String>("subject")
+                val body = call.argument<String>("body")
+                if (recipient.isNullOrBlank()) {
+                    result.success(false)
+                } else {
+                    try {
+                        val intent = Intent(Intent.ACTION_SENDTO).apply {
+                            data = Uri.parse("mailto:")
+                            putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
+                            if (!subject.isNullOrBlank()) putExtra(Intent.EXTRA_SUBJECT, subject)
+                            if (!body.isNullOrBlank()) putExtra(Intent.EXTRA_TEXT, body)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        activity.startActivity(intent)
+                        result.success(true)
+                    } catch (_: Exception) {
                         result.success(false)
                     }
                 }

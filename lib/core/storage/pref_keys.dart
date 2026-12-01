@@ -46,4 +46,13 @@ abstract final class PrefKeys {
 
   /// JSON array of reminders; see lib/features/reminders/data/reminder_models.dart.
   static const reminders = 'reminders';
+
+  /// bool: whether the one-time Play Closed Testing invitation prompt has been handled.
+  static const closedTestingPromptHandled = 'closed_testing_prompt_handled';
+
+  /// String: Google email submitted for Play Closed Testing access, if any.
+  static const closedTestingSubmittedEmail = 'closed_testing_submitted_email';
+
+  /// String: ISO-8601 timestamp when Play Closed Testing access was last requested.
+  static const closedTestingSubmittedAt = 'closed_testing_submitted_at';
 }

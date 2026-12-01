@@ -6,10 +6,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:in_app_update/in_app_update.dart' as play_update;
 
 import '../core/platform/qs_channel.dart';
+import '../features/closed_testing/cubit/closed_testing_cubit.dart';
+import '../features/closed_testing/data/closed_testing_repository.dart';
 import '../features/display/bloc/display_bloc.dart';
 import '../features/display/data/display_repository.dart';
 import '../features/calendar/data/bs_format.dart';
 import '../features/dns/bloc/dns_bloc.dart';
+import '../features/feedback/data/email_submission_service.dart';
 import '../features/network/bloc/network_bloc.dart';
 import '../features/network/data/network_repository.dart';
 import '../features/payment_qr/bloc/payment_qr_bloc.dart';
@@ -70,6 +73,14 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
   late final BatteryCubit _batteryCubit = BatteryCubit(_powerRepository)..resume();
   late final UpdateRepository _updateRepository = UpdateRepository(channel: widget.channel);
   late final UpdateCubit _updateCubit = UpdateCubit(repository: _updateRepository);
+  late final EmailSubmissionService _emailSubmissionService =
+      EmailSubmissionService(channel: widget.channel);
+  late final ClosedTestingRepository _closedTestingRepository = ClosedTestingRepository(
+    channel: widget.channel,
+    emailService: _emailSubmissionService,
+  );
+  late final ClosedTestingCubit _closedTestingCubit =
+      ClosedTestingCubit(_closedTestingRepository)..load();
   late final ScreenTimeRepository _screenTimeRepository = ScreenTimeRepository(widget.channel);
   late final ScreenTimeBloc _screenTimeBloc = ScreenTimeBloc(_screenTimeRepository)..add(const ScreenTimeStarted());
   late final PublicModeRepository _publicModeRepository = PublicModeRepository(widget.channel);
@@ -174,6 +185,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
     _caffeineCubit.close();
     _batteryCubit.close();
     _updateCubit.close();
+    _closedTestingCubit.close();
     _screenTimeBloc.close();
     _publicModeBloc.close();
     _volumeBloc.close();
@@ -188,6 +200,8 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
       providers: [
         RepositoryProvider.value(value: _setupRepository),
         RepositoryProvider.value(value: _updateRepository),
+        RepositoryProvider.value(value: _emailSubmissionService),
+        RepositoryProvider.value(value: _closedTestingRepository),
         RepositoryProvider.value(value: _screenTimeRepository),
         RepositoryProvider.value(value: _publicModeRepository),
         RepositoryProvider.value(value: _volumeRepository),
@@ -211,6 +225,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
           BlocProvider.value(value: _caffeineCubit),
           BlocProvider.value(value: _batteryCubit),
           BlocProvider.value(value: _updateCubit),
+          BlocProvider.value(value: _closedTestingCubit),
           BlocProvider.value(value: _screenTimeBloc),
           BlocProvider.value(value: _publicModeBloc),
         ],

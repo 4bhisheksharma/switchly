@@ -21,7 +21,6 @@ import '../../power/data/power_models.dart';
 import '../../power/presentation/caffeine_screen.dart';
 import '../../profiles/bloc/profiles_bloc.dart';
 import '../../public_mode/bloc/public_mode_bloc.dart';
-import '../../public_mode/presentation/widgets/hand_over_card.dart';
 import '../../quick_texts/bloc/quick_texts_bloc.dart';
 import '../../reminders/bloc/reminders_bloc.dart';
 import '../../reminders/presentation/reminders_screen.dart';
@@ -222,11 +221,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         )
                       : const SizedBox(width: double.infinity),
                 ),
-
-                if (!isSearching) ...[
-                  const SizedBox(height: 14),
-                  const HandOverCard(),
-                ],
 
                 if (isSearching)
                   _buildSearchResults(context, canAddTiles)

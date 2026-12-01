@@ -8,6 +8,9 @@ import '../../../core/platform/qs_channel.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/tile_icon.dart';
+import '../../closed_testing/cubit/closed_testing_cubit.dart';
+import '../../closed_testing/presentation/closed_testing_dialog.dart';
+import '../../feedback/presentation/suggestion_sheet.dart';
 import '../../setup/bloc/setup_bloc.dart';
 import '../../setup/presentation/add_tiles.dart';
 import '../../setup/presentation/permission_sheet.dart';
@@ -68,6 +71,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final showTileMsg = context.watch<TileMessageCubit>().state;
     final setup = context.watch<SetupBloc>().state;
     final hasSecurePermission = setup.hasPermission;
+    ClosedTestingState? closedTestingState;
+    try {
+      closedTestingState = context.watch<ClosedTestingCubit>().state;
+    } catch (_) {
+      closedTestingState = null;
+    }
 
     final themeSubtitle = switch (themeMode) {
       ThemeMode.system => 'Matches device appearance',
@@ -219,7 +228,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SectionHeader('Updates'),
-                const Card(child: UpdateCheckTile()),
+                Card(
+                  child: Column(
+                    children: [
+                      const UpdateCheckTile(),
+                      if (closedTestingState != null && closedTestingState.eligible) ...[
+                        const Divider(height: 1, indent: 68),
+                        ListTile(
+                          leading: TileIcon(
+                            Symbols.shop_rounded,
+                            active: closedTestingState.hasSubmitted,
+                            size: 40,
+                          ),
+                          title: const Text('Join Play Store Closed Testing'),
+                          subtitle: Text(
+                            closedTestingState.hasSubmitted
+                                ? 'Requested for ${closedTestingState.submittedEmail} · Open Play Store'
+                                : 'Download Switchly from Google Play Store instead',
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              StatusPill(
+                                closedTestingState.hasSubmitted ? 'Requested' : 'Beta',
+                                highlighted: closedTestingState.hasSubmitted,
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Symbols.chevron_right_rounded,
+                                size: 20,
+                                color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                              ),
+                            ],
+                          ),
+                          onTap: () => showClosedTestingDialog(context),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SectionHeader('Feedback'),
+                Card(
+                  child: ListTile(
+                    leading: const TileIcon(Symbols.lightbulb_rounded, active: true, size: 40),
+                    title: const Text('Suggestion box'),
+                    subtitle: const Text('Mail a new feature idea directly to the developer'),
+                    trailing: Icon(
+                      Symbols.chevron_right_rounded,
+                      size: 20,
+                      color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                    ),
+                    onTap: () => showSuggestionSheet(context),
+                  ),
+                ),
                 const SectionHeader('About'),
                 Card(
                   child: Column(

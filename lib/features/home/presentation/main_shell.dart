@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../calendar/presentation/calendar_screen.dart';
+import '../../closed_testing/cubit/closed_testing_cubit.dart';
+import '../../closed_testing/presentation/closed_testing_dialog.dart';
 import '../../payment_qr/presentation/payment_qr_screen.dart';
 import '../../reminders/bloc/reminders_bloc.dart';
 import '../../reminders/presentation/reminders_screen.dart';
@@ -20,6 +22,32 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  bool _autoPromptTriggered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowClosedTestingPrompt();
+    });
+  }
+
+  void _maybeShowClosedTestingPrompt([ClosedTestingState? state]) {
+    if (!mounted || _autoPromptTriggered) return;
+    ClosedTestingState? effective = state;
+    if (effective == null) {
+      try {
+        effective = context.read<ClosedTestingCubit>().state;
+      } catch (_) {
+        return;
+      }
+    }
+    if (!effective.shouldShowAutoPrompt) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+
+    _autoPromptTriggered = true;
+    showClosedTestingDialog(context, fromAutoPrompt: true);
+  }
 
   void _selectTab(int index) {
     if (_index == index) return;
@@ -32,7 +60,14 @@ class _MainShellState extends State<MainShell> {
     final scheme = Theme.of(context).colorScheme;
     final upcomingCount = context.select((RemindersBloc bloc) => bloc.state.upcomingCount);
 
-    return PopScope(
+    ClosedTestingCubit? closedTestingCubit;
+    try {
+      closedTestingCubit = context.read<ClosedTestingCubit>();
+    } catch (_) {
+      closedTestingCubit = null;
+    }
+
+    final scaffold = PopScope(
       canPop: _index == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _index != 0) {
@@ -101,6 +136,20 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
       ),
+    );
+
+    if (closedTestingCubit == null) return scaffold;
+
+    return BlocListener<ClosedTestingCubit, ClosedTestingState>(
+      bloc: closedTestingCubit,
+      listenWhen: (prev, next) =>
+          !_autoPromptTriggered && next.shouldShowAutoPrompt && next != prev,
+      listener: (context, state) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _maybeShowClosedTestingPrompt(state);
+        });
+      },
+      child: scaffold,
     );
   }
 }

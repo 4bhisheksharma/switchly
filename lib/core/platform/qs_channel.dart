@@ -18,6 +18,24 @@ class DeviceInfo {
   bool get supportsAddTileRequest => sdkInt >= 33;
 }
 
+/// Build flavor and Android package installer source for migration gating.
+class InstallSourceInfo {
+  const InstallSourceInfo({
+    required this.flavor,
+    this.installingPackage,
+    this.initiatingPackage,
+    this.isPlayStoreInstaller = false,
+  });
+
+  final String flavor;
+  final String? installingPackage;
+  final String? initiatingPackage;
+  final bool isPlayStoreInstaller;
+
+  /// True only for GitHub APK installations, never Google Play Store builds or installs.
+  bool get isGithubRelease => flavor == 'github' && !isPlayStoreInstaller;
+}
+
 /// Typed wrapper around the `qs_toggles` MethodChannel.
 ///
 /// Mirrors android/.../channel/QsTogglesChannel.kt; method names must match.
@@ -236,6 +254,45 @@ class QsChannel {
   /// Opens an external URL in the default browser.
   Future<bool> openUrl(String url) async =>
       await _channel.invokeMethod<bool>('openUrl', {'url': url}) ?? false;
+
+  /// Inspects Android build flavor and installer package source.
+  Future<InstallSourceInfo> getInstallSource() async {
+    try {
+      final map = await _channel.invokeMapMethod<String, Object?>('getInstallSource');
+      if (map != null) {
+        return InstallSourceInfo(
+          flavor: (map['flavor'] as String?) ?? (appFlavor ?? ''),
+          installingPackage: map['installingPackage'] as String?,
+          initiatingPackage: map['initiatingPackage'] as String?,
+          isPlayStoreInstaller: map['isPlayStoreInstaller'] as bool? ?? false,
+        );
+      }
+    } catch (_) {
+      // Safe fallback in unit tests where no platform handler is registered.
+    }
+    return InstallSourceInfo(
+      flavor: appFlavor ?? '',
+      isPlayStoreInstaller: appFlavor == 'play',
+    );
+  }
+
+  /// Launches the user's email app pre-filled with [to], [subject], and [body].
+  Future<bool> openMailto({
+    required String to,
+    required String subject,
+    required String body,
+  }) async {
+    try {
+      return await _channel.invokeMethod<bool>('openMailto', {
+            'to': to,
+            'subject': subject,
+            'body': body,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Whether Switchly has PACKAGE_USAGE_STATS permission to read app screen times.
   Future<bool> hasUsageAccess() async =>
