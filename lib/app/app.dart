@@ -186,6 +186,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
     _batteryCubit.close();
     _updateCubit.close();
     _closedTestingCubit.close();
+    _emailSubmissionService.dispose();
     _screenTimeBloc.close();
     _publicModeBloc.close();
     _volumeBloc.close();

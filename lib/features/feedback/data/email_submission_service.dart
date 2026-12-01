@@ -35,12 +35,21 @@ class EmailSubmissionService {
     required this.channel,
     JsonPostTransport? postTransport,
     String? endpoint,
-  })  : _postTransport = postTransport ?? _defaultHttpPost,
+  })  : _customPostTransport = postTransport,
         _endpoint = endpoint ?? AppConfig.emailSubmissionEndpoint;
 
   final QsChannel channel;
-  final JsonPostTransport _postTransport;
+  final JsonPostTransport? _customPostTransport;
   final String _endpoint;
+  HttpClient? _client;
+
+  HttpClient get _httpClient => _client ??= (HttpClient()
+    ..connectionTimeout = const Duration(seconds: 10));
+
+  void dispose() {
+    _client?.close(force: true);
+    _client = null;
+  }
 
   static final RegExp _emailRegex = RegExp(
     r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$",
@@ -88,10 +97,11 @@ class EmailSubmissionService {
     };
 
     try {
-      final response = await _postTransport(
+      final transport = _customPostTransport ?? _postWithSharedClient;
+      final response = await transport(
         uri,
         const {
-          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Type': 'application/json',
           'Accept': 'application/json',
           'Origin': 'https://app.abhishek-sharma.com.np',
           'Referer': AppConfig.siteOriginUrl,
@@ -162,24 +172,22 @@ class EmailSubmissionService {
     }
   }
 
-  static Future<({int statusCode, String body})> _defaultHttpPost(
+  Future<({int statusCode, String body})> _postWithSharedClient(
     Uri uri,
     Map<String, String> headers,
     String jsonBody,
   ) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
-    try {
-      final request = await client.postUrl(uri);
-      headers.forEach(request.headers.set);
-      request.add(utf8.encode(jsonBody));
+    final request = await _httpClient.postUrl(uri);
+    headers.forEach(request.headers.set);
+    // Explicit Content-Length avoids Transfer-Encoding: chunked, preventing proxy/origin POST stalls.
+    final bodyBytes = utf8.encode(jsonBody);
+    request.contentLength = bodyBytes.length;
+    request.add(bodyBytes);
 
-      final response = await request.close().timeout(const Duration(seconds: 20));
-      final body = await response.transform(utf8.decoder).join().timeout(
-            const Duration(seconds: 15),
-          );
-      return (statusCode: response.statusCode, body: body);
-    } finally {
-      client.close(force: true);
-    }
+    final response = await request.close().timeout(const Duration(seconds: 15));
+    final body = await response.transform(utf8.decoder).join().timeout(
+          const Duration(seconds: 10),
+        );
+    return (statusCode: response.statusCode, body: body);
   }
 }

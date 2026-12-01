@@ -14,6 +14,11 @@ class SuggestionRepository {
 
   final QsChannel channel;
   final EmailSubmissionService _emailService;
+  InstallSourceInfo? _cachedSource;
+  String? _cachedVersionLabel;
+
+  Future<InstallSourceInfo> _getInstallSource() async =>
+      _cachedSource ??= await channel.getInstallSource();
 
   Future<void> submitSuggestion({
     required String title,
@@ -35,8 +40,12 @@ class SuggestionRepository {
       }
     }
 
-    final versionLabel = await _getVersionLabel();
-    final source = await channel.getInstallSource();
+    final metadata = await Future.wait([
+      _getVersionLabel(),
+      _getInstallSource(),
+    ]);
+    final versionLabel = metadata[0] as String;
+    final source = metadata[1] as InstallSourceInfo;
     final timestampIso = DateTime.now().toUtc().toIso8601String();
     final cleanTitle = title.trim();
     final subject = cleanTitle.isEmpty ? baseSubject : '$baseSubject: $cleanTitle';
@@ -71,8 +80,12 @@ class SuggestionRepository {
     final cleanTitle = title.trim();
     final cleanDetails = details.trim();
     final cleanReply = replyEmail?.trim();
-    final versionLabel = await _getVersionLabel();
-    final source = await channel.getInstallSource();
+    final metadata = await Future.wait([
+      _getVersionLabel(),
+      _getInstallSource(),
+    ]);
+    final versionLabel = metadata[0] as String;
+    final source = metadata[1] as InstallSourceInfo;
     final timestampIso = DateTime.now().toUtc().toIso8601String();
 
     return _emailService.openMailClientFallback(
@@ -89,15 +102,16 @@ class SuggestionRepository {
   }
 
   Future<String> _getVersionLabel() async {
+    if (_cachedVersionLabel != null) return _cachedVersionLabel!;
     try {
       final info = await channel.getAppVersion();
       if (info.versionName.isNotEmpty) {
-        return 'v${info.versionName}+${info.versionCode}';
+        return _cachedVersionLabel = 'v${info.versionName}+${info.versionCode}';
       }
     } catch (_) {
       // Fallback for tests.
     }
-    return 'v${AppConfig.fullVersion}';
+    return _cachedVersionLabel = 'v${AppConfig.fullVersion}';
   }
 
   static String buildSuggestionBody({

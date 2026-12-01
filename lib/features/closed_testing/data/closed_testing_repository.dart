@@ -28,19 +28,23 @@ class ClosedTestingRepository {
 
   final QsChannel channel;
   final EmailSubmissionService _emailService;
+  InstallSourceInfo? _cachedSource;
+  String? _cachedVersionLabel;
 
-  Future<InstallSourceInfo> getInstallSource() => channel.getInstallSource();
+  Future<InstallSourceInfo> getInstallSource() async =>
+      _cachedSource ??= await channel.getInstallSource();
 
   Future<String> getAppVersionLabel() async {
+    if (_cachedVersionLabel != null) return _cachedVersionLabel!;
     try {
       final info = await channel.getAppVersion();
       if (info.versionName.isNotEmpty) {
-        return 'v${info.versionName}+${info.versionCode}';
+        return _cachedVersionLabel = 'v${info.versionName}+${info.versionCode}';
       }
     } catch (_) {
       // Fallback for unit tests or missing platform channel.
     }
-    return 'v${AppConfig.fullVersion}';
+    return _cachedVersionLabel = 'v${AppConfig.fullVersion}';
   }
 
   Future<bool> isPromptHandled() async {
@@ -86,8 +90,12 @@ class ClosedTestingRepository {
       );
     }
 
-    final source = await getInstallSource();
-    final versionLabel = await getAppVersionLabel();
+    final metadata = await Future.wait([
+      getInstallSource(),
+      getAppVersionLabel(),
+    ]);
+    final source = metadata[0] as InstallSourceInfo;
+    final versionLabel = metadata[1] as String;
     final now = DateTime.now().toUtc();
     final timestampIso = now.toIso8601String();
 
@@ -126,8 +134,12 @@ class ClosedTestingRepository {
   Future<bool> openPlayStore() => channel.openUrl(AppConfig.playStoreUrl);
 
   Future<bool> openMailFallback({required String email}) async {
-    final source = await getInstallSource();
-    final versionLabel = await getAppVersionLabel();
+    final metadata = await Future.wait([
+      getInstallSource(),
+      getAppVersionLabel(),
+    ]);
+    final source = metadata[0] as InstallSourceInfo;
+    final versionLabel = metadata[1] as String;
     final timestampIso = DateTime.now().toUtc().toIso8601String();
     return _emailService.openMailClientFallback(
       subject: accessRequestSubject,
