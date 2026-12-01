@@ -48,6 +48,9 @@ class BsScriptCubit extends Cubit<bool> {
     _load();
   }
 
+  /// Re-reads BS script setting from SharedPreferences (e.g. after a backup import).
+  Future<void> reload() => _load();
+
   final QsChannel? _channel;
 
   Future<void> _load() async {

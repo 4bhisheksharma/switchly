@@ -11,6 +11,9 @@ class ThemeCubit extends Cubit<ThemeMode> {
     _load();
   }
 
+  /// Re-reads saved theme mode from SharedPreferences (e.g. after a backup import).
+  Future<void> reload() => _load();
+
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(PrefKeys.appThemeMode);

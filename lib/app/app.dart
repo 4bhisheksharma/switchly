@@ -26,6 +26,7 @@ import '../features/quick_texts/data/quick_text.dart';
 import '../features/dns/data/dns_repository.dart';
 import '../features/setup/bloc/setup_bloc.dart';
 import '../features/setup/data/setup_repository.dart';
+import '../features/settings/data/backup_repository.dart';
 import '../features/settings/theme_cubit.dart';
 import '../features/settings/tile_message_cubit.dart';
 import '../features/setup/presentation/permission_sheet.dart';
@@ -89,6 +90,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
   late final VolumeBloc _volumeBloc = VolumeBloc(_volumeRepository)..add(const VolumeStarted());
   late final RemindersRepository _remindersRepository = RemindersRepository(channel: widget.channel);
   late final RemindersBloc _remindersBloc = RemindersBloc(_remindersRepository)..add(const RemindersStarted());
+  late final BackupRepository _backupRepository = BackupRepository(widget.channel);
   late final BsScriptCubit _bsScriptCubit = BsScriptCubit(widget.channel);
   final TileMessageCubit _tileMessageCubit = TileMessageCubit();
   final ThemeCubit _themeCubit = ThemeCubit();
@@ -207,6 +209,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
         RepositoryProvider.value(value: _publicModeRepository),
         RepositoryProvider.value(value: _volumeRepository),
         RepositoryProvider.value(value: _remindersRepository),
+        RepositoryProvider.value(value: _backupRepository),
         RepositoryProvider.value(value: widget.channel),
       ],
       child: MultiBlocProvider(

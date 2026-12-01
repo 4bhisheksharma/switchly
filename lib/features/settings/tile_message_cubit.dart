@@ -9,6 +9,9 @@ class TileMessageCubit extends Cubit<bool> {
     _load();
   }
 
+  /// Re-reads confirmation banner setting from SharedPreferences (e.g. after backup import).
+  Future<void> reload() => _load();
+
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     emit(prefs.getBool(PrefKeys.showTileMessage) ?? false);

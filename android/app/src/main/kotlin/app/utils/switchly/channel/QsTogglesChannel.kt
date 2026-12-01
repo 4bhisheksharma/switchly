@@ -22,6 +22,7 @@ import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import java.io.File
+import app.utils.switchly.core.BackupManager
 import app.utils.switchly.core.InstallSource
 import app.utils.switchly.core.Permissions
 import app.utils.switchly.core.SharedConfig
@@ -540,6 +541,8 @@ class QsTogglesChannel(
             "openNotificationSettings" -> result.success(openNotificationSettings())
             "openExactAlarmSettings" -> result.success(openExactAlarmSettings())
             "sendTestReminderNotification" -> result.success(ReminderNotifier.showTest(activity))
+            "exportBackup" -> launchBackupExport(result)
+            "importBackup" -> launchBackupImport(result)
             else -> result.notImplemented()
         }
     }
@@ -565,16 +568,79 @@ class QsTogglesChannel(
 
     private var pendingDeviceAuth: MethodChannel.Result? = null
     private var pendingNotificationPermission: MethodChannel.Result? = null
+    private var pendingBackupExport: MethodChannel.Result? = null
+    private var pendingBackupImport: MethodChannel.Result? = null
 
     /** Forwarded from MainActivity. Returns true if the result was ours. */
-    fun onActivityResult(requestCode: Int, resultCode: Int): Boolean {
+    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent? = null): Boolean {
         if (requestCode == REQUEST_DEVICE_CREDENTIAL) {
             val res = pendingDeviceAuth ?: return true
             pendingDeviceAuth = null
             res.success(resultCode == Activity.RESULT_OK)
             return true
         }
+        if (requestCode == REQUEST_EXPORT_BACKUP) {
+            val res = pendingBackupExport ?: return true
+            pendingBackupExport = null
+            val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+            if (uri == null) {
+                res.success(mapOf("status" to "cancelled"))
+            } else {
+                background(res) { BackupManager.exportToUri(activity, uri) }
+            }
+            return true
+        }
+        if (requestCode == REQUEST_IMPORT_BACKUP) {
+            val res = pendingBackupImport ?: return true
+            pendingBackupImport = null
+            val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+            if (uri == null) {
+                res.success(mapOf("status" to "cancelled"))
+            } else {
+                background(res) { BackupManager.importFromUri(activity, uri) }
+            }
+            return true
+        }
         return false
+    }
+
+    private fun launchBackupExport(result: MethodChannel.Result) {
+        if (pendingBackupExport != null || pendingBackupImport != null) {
+            result.error("busy", "A backup operation is already in progress.", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_TITLE, BackupManager.defaultBackupFilename())
+        }
+        try {
+            pendingBackupExport = result
+            @Suppress("DEPRECATION")
+            activity.startActivityForResult(intent, REQUEST_EXPORT_BACKUP)
+        } catch (e: Exception) {
+            pendingBackupExport = null
+            result.error("picker_unavailable", e.message ?: "Could not open file saver.", null)
+        }
+    }
+
+    private fun launchBackupImport(result: MethodChannel.Result) {
+        if (pendingBackupExport != null || pendingBackupImport != null) {
+            result.error("busy", "A backup operation is already in progress.", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        try {
+            pendingBackupImport = result
+            @Suppress("DEPRECATION")
+            activity.startActivityForResult(intent, REQUEST_IMPORT_BACKUP)
+        } catch (e: Exception) {
+            pendingBackupImport = null
+            result.error("picker_unavailable", e.message ?: "Could not open file picker.", null)
+        }
     }
 
     /** Forwarded from MainActivity for runtime permission prompts. */
@@ -741,6 +807,8 @@ class QsTogglesChannel(
         const val NAME = "qs_toggles"
         private const val REQUEST_DEVICE_CREDENTIAL = 4712
         private const val REQUEST_POST_NOTIFICATIONS = 4713
+        private const val REQUEST_EXPORT_BACKUP = 4714
+        private const val REQUEST_IMPORT_BACKUP = 4715
         private const val KEY_ASKED_NOTIF_PERM = "asked_post_notifications"
     }
 }

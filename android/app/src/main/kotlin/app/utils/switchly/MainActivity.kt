@@ -73,7 +73,7 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("Needed for the VpnService consent dialog")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (channel?.onActivityResult(requestCode, resultCode) == true) return
+        if (channel?.onActivityResult(requestCode, resultCode, data) == true) return
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
     }

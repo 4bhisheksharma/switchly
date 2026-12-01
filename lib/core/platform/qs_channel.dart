@@ -36,6 +36,25 @@ class InstallSourceInfo {
   bool get isGithubRelease => flavor == 'github' && !isPlayStoreInstaller;
 }
 
+/// Summary returned by native Android SAF backup export/import operations.
+class BackupOutcome {
+  const BackupOutcome({
+    required this.cancelled,
+    this.prefsCount = 0,
+    this.quickTextsCount = 0,
+    this.paymentQrCount = 0,
+    this.remindersCount = 0,
+    this.profilesCount = 0,
+  });
+
+  final bool cancelled;
+  final int prefsCount;
+  final int quickTextsCount;
+  final int paymentQrCount;
+  final int remindersCount;
+  final int profilesCount;
+}
+
 /// Typed wrapper around the `qs_toggles` MethodChannel.
 ///
 /// Mirrors android/.../channel/QsTogglesChannel.kt; method names must match.
@@ -479,6 +498,32 @@ class QsChannel {
   /// Sends an immediate test reminder notification so the user can verify alerts work.
   Future<bool> sendTestReminderNotification() async =>
       await _channel.invokeMethod<bool>('sendTestReminderNotification') ?? false;
+
+  /// Opens Android's file saver to export preferences and QR images into a `.switchly` ZIP archive.
+  Future<BackupOutcome> exportBackup() async {
+    final map = await _channel.invokeMapMethod<String, Object?>('exportBackup');
+    return _parseBackupOutcome(map);
+  }
+
+  /// Opens Android's file picker to restore preferences and QR images from a `.switchly` backup.
+  Future<BackupOutcome> importBackup() async {
+    final map = await _channel.invokeMapMethod<String, Object?>('importBackup');
+    return _parseBackupOutcome(map);
+  }
+
+  BackupOutcome _parseBackupOutcome(Map<String, Object?>? map) {
+    if (map == null || map['status'] == 'cancelled') {
+      return const BackupOutcome(cancelled: true);
+    }
+    return BackupOutcome(
+      cancelled: false,
+      prefsCount: (map['prefsCount'] as num?)?.toInt() ?? 0,
+      quickTextsCount: (map['quickTextsCount'] as num?)?.toInt() ?? 0,
+      paymentQrCount: (map['paymentQrCount'] as num?)?.toInt() ?? 0,
+      remindersCount: (map['remindersCount'] as num?)?.toInt() ?? 0,
+      profilesCount: (map['profilesCount'] as num?)?.toInt() ?? 0,
+    );
+  }
 
   Future<Object?> _handleNativeCall(MethodCall call) async {
     if (call.method == 'onLaunchRoute') {

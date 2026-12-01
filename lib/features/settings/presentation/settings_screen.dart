@@ -8,13 +8,24 @@ import '../../../core/platform/qs_channel.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/tile_icon.dart';
+import '../../calendar/data/bs_format.dart';
 import '../../closed_testing/cubit/closed_testing_cubit.dart';
 import '../../closed_testing/presentation/closed_testing_dialog.dart';
+import '../../display/bloc/display_bloc.dart';
+import '../../dns/bloc/dns_bloc.dart';
 import '../../feedback/presentation/suggestion_sheet.dart';
+import '../../payment_qr/bloc/payment_qr_bloc.dart';
+import '../../power/bloc/power_cubits.dart';
+import '../../profiles/bloc/profiles_bloc.dart';
+import '../../public_mode/bloc/public_mode_bloc.dart';
+import '../../quick_texts/bloc/quick_texts_bloc.dart';
+import '../../reminders/bloc/reminders_bloc.dart';
+import '../../screen_time/bloc/screen_time_bloc.dart';
 import '../../setup/bloc/setup_bloc.dart';
 import '../../setup/presentation/add_tiles.dart';
 import '../../setup/presentation/permission_sheet.dart';
 import '../../updater/presentation/update_tile.dart';
+import '../data/backup_repository.dart';
 import '../theme_cubit.dart';
 import '../tile_message_cubit.dart';
 
@@ -28,6 +39,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   String _version = AppConfig.versionName;
+  bool _exportingBackup = false;
+  bool _importingBackup = false;
 
   @override
   void initState() {
@@ -60,6 +73,126 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       );
+    }
+  }
+
+  BackupRepository _resolveBackupRepository() {
+    try {
+      return context.read<BackupRepository>();
+    } catch (_) {
+      return BackupRepository(context.read<QsChannel>());
+    }
+  }
+
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text(message),
+      ),
+    );
+  }
+
+  String _readableBackupError(Object error) {
+    if (error is PlatformException) {
+      return error.message?.trim().isNotEmpty == true
+          ? error.message!.trim()
+          : 'Backup operation failed.';
+    }
+    final raw = error.toString().replaceFirst('Exception: ', '').trim();
+    return raw.isEmpty ? 'Backup operation failed.' : raw;
+  }
+
+  Future<void> _exportBackup() async {
+    if (_exportingBackup || _importingBackup) return;
+    HapticFeedback.selectionClick();
+    setState(() => _exportingBackup = true);
+
+    try {
+      final result = await _resolveBackupRepository().exportBackup();
+      if (!mounted || result.cancelled) return;
+      _showSnack('Backup exported (${result.formatSummary()})');
+    } catch (e) {
+      _showSnack(_readableBackupError(e));
+    } finally {
+      if (mounted) setState(() => _exportingBackup = false);
+    }
+  }
+
+  Future<void> _importBackup() async {
+    if (_exportingBackup || _importingBackup) return;
+    HapticFeedback.selectionClick();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Restore from backup?'),
+        content: const Text(
+          'Selected .switchly backup will replace your saved payment QRs, quick texts, reminders, profiles, and settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Choose Backup'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _importingBackup = true);
+    try {
+      final result = await _resolveBackupRepository().importBackup();
+      if (!mounted || result.cancelled) return;
+      await _reloadAllStateAfterRestore();
+      _showSnack('Restored ${result.formatSummary()}');
+    } catch (e) {
+      _showSnack(_readableBackupError(e));
+    } finally {
+      if (mounted) setState(() => _importingBackup = false);
+    }
+  }
+
+  Future<void> _reloadAllStateAfterRestore() async {
+    _trySync(() => context.read<QuickTextsBloc>().add(const QuickTextsStarted()));
+    _trySync(() => context.read<PaymentQrBloc>().add(const PaymentQrsStarted()));
+    _trySync(() => context.read<RemindersBloc>().add(const RemindersStarted()));
+    _trySync(() => context.read<ProfilesBloc>().add(const ProfilesStarted()));
+    _trySync(() => context.read<DnsBloc>().add(const DnsStarted()));
+    _trySync(() => context.read<DisplayBloc>().add(const DisplayStarted()));
+    _trySync(() => context.read<ScreenTimeBloc>().add(const ScreenTimeStarted()));
+    _trySync(() => context.read<PublicModeBloc>().add(const PublicModeStarted()));
+    _trySync(() => context.read<SetupBloc>().add(const SetupPermissionCheckRequested()));
+    _trySync(() => context.read<CaffeineCubit>().load());
+
+    await Future.wait([
+      _tryRun(() => context.read<ThemeCubit>().reload()),
+      _tryRun(() => context.read<TileMessageCubit>().reload()),
+      _tryRun(() => context.read<BsScriptCubit>().reload()),
+    ]);
+  }
+
+  Future<void> _tryRun(Future<void> Function() action) async {
+    if (!mounted) return;
+    try {
+      await action();
+    } catch (_) {
+      // Optional in isolated widget tests.
+    }
+  }
+
+  void _trySync(VoidCallback action) {
+    if (!mounted) return;
+    try {
+      action();
+    } catch (_) {
+      // Optional in isolated widget tests.
     }
   }
 
@@ -223,6 +356,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           HapticFeedback.selectionClick();
                           context.read<TileMessageCubit>().set(v);
                         },
+                      ),
+                    ],
+                  ),
+                ),
+                const SectionHeader('Backup & Restore'),
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        enabled: !_exportingBackup && !_importingBackup,
+                        leading: const TileIcon(Symbols.upload_file_rounded, size: 40),
+                        title: const Text('Export backup'),
+                        subtitle: const Text(
+                          'Save payment QRs, quick texts, reminders & settings',
+                        ),
+                        trailing: _exportingBackup
+                            ? SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: scheme.primary,
+                                ),
+                              )
+                            : Icon(
+                                Symbols.chevron_right_rounded,
+                                size: 20,
+                                color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                              ),
+                        onTap: _exportBackup,
+                      ),
+                      const Divider(height: 1, indent: 68),
+                      ListTile(
+                        enabled: !_exportingBackup && !_importingBackup,
+                        leading: const TileIcon(Symbols.restore_page_rounded, size: 40),
+                        title: const Text('Import backup'),
+                        subtitle: const Text(
+                          'Restore saved data from a .switchly backup file',
+                        ),
+                        trailing: _importingBackup
+                            ? SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: scheme.primary,
+                                ),
+                              )
+                            : Icon(
+                                Symbols.chevron_right_rounded,
+                                size: 20,
+                                color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                              ),
+                        onTap: _importBackup,
                       ),
                     ],
                   ),
