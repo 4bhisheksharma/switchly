@@ -206,7 +206,9 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                const _DataLossWarningCard(),
+                const SizedBox(height: 14),
                 if (state.justSucceeded) ...[
                   _StatusNoticeCard(
                     color: scheme.tertiary,
@@ -352,6 +354,51 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DataLossWarningCard extends StatelessWidget {
+  const _DataLossWarningCard();
+
+  static const Color _amber = Color(0xFFF59E0B);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _amber.withValues(alpha: dark ? 0.12 : 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _amber.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(
+              Symbols.warning_amber_rounded,
+              size: 18,
+              color: _amber,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'You may lose your app data (Payment QRs, Quick Texts, Reminders & settings) when switching to the Google Play version. Back up once from Settings → Backup & Restore first, then import your backup after installing from Google Play.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurface,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
