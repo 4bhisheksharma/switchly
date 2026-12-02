@@ -77,8 +77,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
   ) async {
     if (!bloc.state.permissions.notificationsAllowed) {
       await repo.requestNotificationPermission();
-      bloc.add(const RemindersPermissionsChecked());
     }
+    bloc.add(const RemindersPermissionsChecked());
   }
 
   Future<void> _sendTestNotification(BuildContext context) async {
@@ -256,10 +256,34 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 }
 
-class _PermissionBanner extends StatelessWidget {
+class _PermissionBanner extends StatefulWidget {
   const _PermissionBanner({required this.permissions});
 
   final ReminderPermissions permissions;
+
+  @override
+  State<_PermissionBanner> createState() => _PermissionBannerState();
+}
+
+class _PermissionBannerState extends State<_PermissionBanner> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<RemindersBloc>().add(const RemindersPermissionsChecked());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -268,6 +292,7 @@ class _PermissionBanner extends StatelessWidget {
     final amber = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
     final repo = context.read<RemindersRepository>();
     final bloc = context.read<RemindersBloc>();
+    final permissions = widget.permissions;
 
     return Card(
       color: amber.withValues(alpha: dark ? 0.10 : 0.06),
@@ -317,10 +342,30 @@ class _PermissionBanner extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Symbols.alarm_on_rounded),
                 title: const Text('Exact alarms', style: TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: const Text('Lets reminders fire at the exact minute, even in Doze mode.'),
+                subtitle: const Text('Lets reminders fire at the exact minute, even in sleep mode.'),
                 trailing: TextButton(
                   onPressed: () async {
                     await repo.openExactAlarmSettings();
+                    bloc.add(const RemindersPermissionsChecked());
+                  },
+                  child: const Text('Allow'),
+                ),
+              ),
+            if (!permissions.isIgnoringBattery)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Symbols.battery_saver_rounded),
+                title: const Text(
+                  'Unrestricted battery',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Prevents battery saver from delaying or dropping reminders.',
+                ),
+                trailing: TextButton(
+                  onPressed: () async {
+                    await repo.requestIgnoreBatteryOptimizations();
                     bloc.add(const RemindersPermissionsChecked());
                   },
                   child: const Text('Allow'),
@@ -634,39 +679,18 @@ class _InfoNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurfaceVariant;
-    final repo = context.read<RemindersRepository>();
-    final bloc = context.read<RemindersBloc>();
 
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Symbols.info_rounded, size: 18, color: color),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Reminders are stored privately on your device and automatically reschedule after phone restarts.',
-                style: theme.textTheme.bodySmall?.copyWith(color: color, height: 1.5),
-              ),
-            ),
-          ],
-        ),
-        if (!isIgnoringBattery) ...[
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.only(left: 30),
-            child: TextButton.icon(
-              onPressed: () async {
-                await repo.requestIgnoreBatteryOptimizations();
-                bloc.add(const RemindersPermissionsChecked());
-              },
-              icon: const Icon(Symbols.battery_saver_rounded, size: 18),
-              label: const Text('Allow unrestricted battery for reliable alerts'),
-            ),
+        Icon(Symbols.info_rounded, size: 18, color: color),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Reminders are stored privately on your device and automatically reschedule after phone restarts.',
+            style: theme.textTheme.bodySmall?.copyWith(color: color, height: 1.5),
           ),
-        ],
+        ),
       ],
     );
   }

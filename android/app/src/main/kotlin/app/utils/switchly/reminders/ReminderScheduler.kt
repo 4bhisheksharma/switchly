@@ -55,17 +55,42 @@ object ReminderScheduler {
                     newScheduledIds.add(r.id)
                     r
                 } else if (r.repeat != ReminderRepeat.NONE) {
-                    val nextMillis = Reminders.nextOccurrenceAfter(r.scheduledAtMillis, r.repeat, now)
-                    if (nextMillis != null) {
-                        scheduleAlarm(context, r.id, nextMillis)
+                    val overdueMs = now - r.scheduledAtMillis
+                    val unfiredForSlot = r.firedAtMillis == null || r.firedAtMillis < r.scheduledAtMillis
+                    if (overdueMs < 3_000L) {
+                        scheduleAlarm(context, r.id, r.scheduledAtMillis)
                         newScheduledIds.add(r.id)
-                        modified = true
-                        r.copy(scheduledAtMillis = nextMillis)
-                    } else {
                         r
+                    } else {
+                        val firedNow = if (overdueMs <= 15 * 60_000L && unfiredForSlot) {
+                            ReminderNotifier.show(context, r)
+                            now
+                        } else {
+                            r.firedAtMillis
+                        }
+                        val nextMillis = Reminders.nextOccurrenceAfter(
+                            r.scheduledAtMillis,
+                            r.repeat,
+                            maxOf(now, r.scheduledAtMillis) + 1L,
+                        )
+                        if (nextMillis != null) {
+                            scheduleAlarm(context, r.id, nextMillis)
+                            newScheduledIds.add(r.id)
+                            modified = true
+                            r.copy(scheduledAtMillis = nextMillis, firedAtMillis = firedNow)
+                        } else {
+                            if (firedNow != r.firedAtMillis) modified = true
+                            r.copy(enabled = false, firedAtMillis = firedNow)
+                        }
                     }
-                } else {
+                } else if (now - r.scheduledAtMillis < 2_000L) {
+                    scheduleAlarm(context, r.id, r.scheduledAtMillis)
+                    newScheduledIds.add(r.id)
                     r
+                } else {
+                    ReminderNotifier.show(context, r)
+                    modified = true
+                    r.copy(enabled = false, firedAtMillis = now)
                 }
             }
 
@@ -159,10 +184,32 @@ object ReminderScheduler {
         val target = triggerAtMillis.coerceAtLeast(System.currentTimeMillis() + 500L)
         if (canScheduleExactAlarms(context)) {
             try {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, pending)
+                // setAlarmClock exempts user-visible reminders from Android Doze batching and OEM deferral.
+                val showIntent = PendingIntent.getActivity(
+                    context,
+                    0,
+                    android.content.Intent(context, app.utils.switchly.MainActivity::class.java).apply {
+                        putExtra(
+                            app.utils.switchly.LaunchRoutes.EXTRA_ROUTE,
+                            app.utils.switchly.LaunchRoutes.tile("reminders"),
+                        )
+                        flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                            android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(target, showIntent), pending)
                 return
             } catch (e: SecurityException) {
                 Log.w(TAG, "Exact alarm denied at runtime, falling back to inexact allowWhileIdle", e)
+            } catch (e: Exception) {
+                Log.w(TAG, "setAlarmClock failed, trying setExactAndAllowWhileIdle", e)
+                try {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, pending)
+                    return
+                } catch (sec: SecurityException) {
+                    Log.w(TAG, "Exact alarm denied at runtime, falling back to inexact allowWhileIdle", sec)
+                }
             }
         }
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, pending)

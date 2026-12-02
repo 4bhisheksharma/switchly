@@ -55,7 +55,11 @@ class ReminderReceiver : BroadcastReceiver() {
                     reminder.copy(enabled = false, firedAtMillis = now)
                 }
                 else -> {
-                    val nextMillis = Reminders.nextOccurrenceAfter(reminder.scheduledAtMillis, reminder.repeat, now)
+                    val nextMillis = Reminders.nextOccurrenceAfter(
+                        reminder.scheduledAtMillis,
+                        reminder.repeat,
+                        maxOf(now, reminder.scheduledAtMillis) + 1L,
+                    )
                     if (nextMillis != null) {
                         ReminderScheduler.scheduleAlarm(context, reminder.id, nextMillis)
                         reminder.copy(scheduledAtMillis = nextMillis, firedAtMillis = now, enabled = true)

@@ -179,7 +179,8 @@ class ReminderPermissions extends Equatable {
   final bool isIgnoringBattery;
   final int sdkInt;
 
-  bool get needsAttention => !notificationsAllowed || !canScheduleExactAlarms;
+  bool get needsAttention =>
+      !notificationsAllowed || !canScheduleExactAlarms || !isIgnoringBattery;
 
   @override
   List<Object?> get props => [

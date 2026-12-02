@@ -22,6 +22,7 @@ class MainActivity : FlutterActivity() {
     private var channel: QsTogglesChannel? = null
     private var isVolumeReceiverRegistered = false
     private var isRemindersReceiverRegistered = false
+    private var wasPaused = false
 
     private val volumeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -69,6 +70,15 @@ class MainActivity : FlutterActivity() {
                 isRemindersReceiverRegistered = true
             } catch (_: Exception) {}
         }
+        if (wasPaused) {
+            wasPaused = false
+            val appContext = applicationContext
+            val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+            kotlin.concurrent.thread(name = "reminder-resume-sync") {
+                app.utils.switchly.reminders.ReminderScheduler.syncAll(appContext)
+                mainHandler.post { channel?.pushRemindersChanged() }
+            }
+        }
     }
 
     @Deprecated("Needed for the VpnService consent dialog")
@@ -88,6 +98,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onPause() {
+        wasPaused = true
         if (isVolumeReceiverRegistered) {
             try {
                 unregisterReceiver(volumeReceiver)
