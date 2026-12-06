@@ -78,15 +78,18 @@ class _MainShellState extends State<MainShell> {
         body: IndexedStack(
           index: _index,
           children: [
-            HomeScreen(
-              onOpenCalendarTab: () => _selectTab(1),
-              onOpenPayQrTab: () => _selectTab(2),
-              onOpenRemindersTab: () => _selectTab(3),
+            HeroMode(
+              enabled: _index == 0,
+              child: HomeScreen(
+                onOpenCalendarTab: () => _selectTab(1),
+                onOpenPayQrTab: () => _selectTab(2),
+                onOpenRemindersTab: () => _selectTab(3),
+              ),
             ),
-            const CalendarScreen(),
-            const PaymentQrScreen(),
-            const RemindersScreen(),
-            const SettingsScreen(),
+            HeroMode(enabled: _index == 1, child: const CalendarScreen()),
+            HeroMode(enabled: _index == 2, child: const PaymentQrScreen()),
+            HeroMode(enabled: _index == 3, child: const RemindersScreen()),
+            HeroMode(enabled: _index == 4, child: const SettingsScreen()),
           ],
         ),
         bottomNavigationBar: DecoratedBox(

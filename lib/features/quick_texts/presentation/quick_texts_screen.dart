@@ -22,6 +22,7 @@ class QuickTextsScreen extends StatelessWidget {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'quick_texts_fab',
         onPressed: () => _add(context),
         icon: const Icon(Symbols.add_rounded),
         label: const Text('New text'),

@@ -35,6 +35,7 @@ class PaymentQrScreen extends StatelessWidget {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'payment_qr_fab',
         onPressed: () => _add(context),
         icon: const Icon(Symbols.add_photo_alternate_rounded),
         label: const Text('Add QR'),
