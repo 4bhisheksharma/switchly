@@ -56,6 +56,11 @@ Switchly uses Android system features and permissions solely to provide on-devic
 - **Usage:** An optional Android system permission granted by the user via ADB (`adb shell pm grant app.utils.switchly android.permission.WRITE_SECURE_SETTINGS`) to allow Switchly to toggle native system settings that Android does not expose to third-party apps by default.
 - **Data Policy:** Used exclusively to modify specific user-requested system settings keys. No settings data is gathered or uploaded.
 
+#### 8. Notification Access (`BIND_NOTIFICATION_LISTENER_SERVICE`)
+- **Feature:** Notification History Vault.
+- **Usage:** Optional permission granted explicitly by the user in Android Notification Access settings so Switchly can capture dismissed non-ongoing alerts (including accidentally cleared notifications and OTPs) for offline search and recovery.
+- **Data Policy:** Dismissed notification text is stored strictly on-device in Switchly's private SQLite database (`notification_vault.db`) and automatically expires according to your chosen retention period (1, 7, or 30 days). Ongoing/persistent system notifications are ignored, specific apps can be excluded anytime, capture can be paused, and stored history is never included in `.switchly` exports or transmitted over any network.
+
 ---
 
 ### App Updates

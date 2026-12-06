@@ -3,6 +3,7 @@ package app.utils.switchly.payments
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 
@@ -16,6 +17,7 @@ import android.view.WindowManager
  */
 class PaymentQrActivity : Activity() {
     private var isFullBrightness = true
+    private var qrView: QrView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,23 +30,33 @@ class PaymentQrActivity : Activity() {
         window.apply {
             setBackgroundDrawable(ColorDrawable(Color.rgb(8, 8, 12)))
             addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                attributes = attributes.apply {
+                    layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
         }
 
         isFullBrightness = PaymentQrs.isMaxBrightnessEnabled(this)
         applyBrightness(isFullBrightness)
 
-        setContentView(
-            QrView(
-                context = this,
-                qrs = qrs,
-                initialFullBrightness = isFullBrightness,
-                onToggleBrightness = { full ->
-                    applyBrightness(full)
-                    PaymentQrs.setMaxBrightnessEnabled(this, full)
-                },
-                onClose = ::finish
-            ).root
-        )
+        qrView = QrView(
+            context = this,
+            qrs = qrs,
+            initialFullBrightness = isFullBrightness,
+            onToggleBrightness = { full ->
+                applyBrightness(full)
+                PaymentQrs.setMaxBrightnessEnabled(this, full)
+            },
+            onClose = ::finish,
+        ).also { setContentView(it.root) }
+    }
+
+    override fun onDestroy() {
+        qrView?.dispose()
+        qrView = null
+        super.onDestroy()
     }
 
     private fun applyBrightness(full: Boolean) {

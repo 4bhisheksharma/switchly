@@ -47,6 +47,9 @@ abstract final class PrefKeys {
   /// JSON array of reminders; see lib/features/reminders/data/reminder_models.dart.
   static const reminders = 'reminders';
 
+  /// JSON: `{"enabled": bool, "retentionDays": int, "excludedPackages": [String]}`.
+  static const notificationVaultConfig = 'notification_vault_config';
+
   /// bool: whether the one-time Play Closed Testing invitation prompt has been handled.
   static const closedTestingPromptHandled = 'closed_testing_prompt_handled';
 

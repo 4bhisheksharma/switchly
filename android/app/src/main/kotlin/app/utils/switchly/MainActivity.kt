@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Build
 import app.utils.switchly.channel.QsTogglesChannel
+import app.utils.switchly.notifications.NotificationVault
 import app.utils.switchly.reminders.Reminders
 import app.utils.switchly.tiles.TileRefresher
 import app.utils.switchly.volume.VolumeController
@@ -22,6 +23,7 @@ class MainActivity : FlutterActivity() {
     private var channel: QsTogglesChannel? = null
     private var isVolumeReceiverRegistered = false
     private var isRemindersReceiverRegistered = false
+    private var isVaultReceiverRegistered = false
     private var wasPaused = false
 
     private val volumeReceiver = object : BroadcastReceiver() {
@@ -33,6 +35,12 @@ class MainActivity : FlutterActivity() {
     private val remindersReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             channel?.pushRemindersChanged()
+        }
+    }
+
+    private val vaultReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            channel?.pushNotificationVaultChanged()
         }
     }
 
@@ -70,13 +78,27 @@ class MainActivity : FlutterActivity() {
                 isRemindersReceiverRegistered = true
             } catch (_: Exception) {}
         }
+        if (!isVaultReceiverRegistered) {
+            try {
+                val filter = IntentFilter(NotificationVault.ACTION_VAULT_CHANGED)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    registerReceiver(vaultReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                } else {
+                    registerReceiver(vaultReceiver, filter)
+                }
+                isVaultReceiverRegistered = true
+            } catch (_: Exception) {}
+        }
         if (wasPaused) {
             wasPaused = false
             val appContext = applicationContext
             val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
             kotlin.concurrent.thread(name = "reminder-resume-sync") {
                 app.utils.switchly.reminders.ReminderScheduler.syncAll(appContext)
-                mainHandler.post { channel?.pushRemindersChanged() }
+                mainHandler.post {
+                    channel?.pushRemindersChanged()
+                    channel?.pushNotificationVaultChanged()
+                }
             }
         }
     }
@@ -110,6 +132,12 @@ class MainActivity : FlutterActivity() {
                 unregisterReceiver(remindersReceiver)
             } catch (_: Exception) {}
             isRemindersReceiverRegistered = false
+        }
+        if (isVaultReceiverRegistered) {
+            try {
+                unregisterReceiver(vaultReceiver)
+            } catch (_: Exception) {}
+            isVaultReceiverRegistered = false
         }
         super.onPause()
         // Push config edits (provider names, saved texts, profiles) to the active tiles and widgets.

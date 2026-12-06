@@ -67,6 +67,7 @@ class QsChannel {
   final _launchRoutes = StreamController<String>.broadcast();
   final _volumeChanged = StreamController<Map<String, dynamic>>.broadcast();
   final _remindersChanged = StreamController<void>.broadcast();
+  final _notificationVaultChanged = StreamController<void>.broadcast();
 
   /// Routes requested by native code while the app is running (tile tap / long-press).
   Stream<String> get launchRoutes => _launchRoutes.stream;
@@ -76,6 +77,9 @@ class QsChannel {
 
   /// Emitted when reminders are updated natively (e.g. alarm triggered or notification action tapped).
   Stream<void> get onRemindersChanged => _remindersChanged.stream;
+
+  /// Emitted when dismissed notifications or vault settings change natively.
+  Stream<void> get onNotificationVaultChanged => _notificationVaultChanged.stream;
 
   Future<bool> hasWriteSecureSettings() async =>
       await _channel.invokeMethod<bool>('hasWriteSecureSettings') ?? false;
@@ -499,6 +503,56 @@ class QsChannel {
   Future<bool> sendTestReminderNotification() async =>
       await _channel.invokeMethod<bool>('sendTestReminderNotification') ?? false;
 
+  /// Whether Switchly has Android Notification Listener access for the Notification History Vault.
+  Future<bool> hasNotificationVaultAccess() async =>
+      await _channel.invokeMethod<bool>('hasNotificationVaultAccess') ?? false;
+
+  /// Opens Android Notification Access settings for enabling the Notification History Vault.
+  Future<bool> openNotificationVaultSettings() async =>
+      await _channel.invokeMethod<bool>('openNotificationVaultSettings') ?? false;
+
+  /// Queries filtered Notification History Vault entries, distinct apps, counts, and config.
+  Future<Map<String, dynamic>> getNotificationVaultSnapshot({
+    String? query,
+    String? packageName,
+    bool otpOnly = false,
+    int limit = 150,
+    int offset = 0,
+  }) async {
+    final map = await _channel.invokeMapMethod<String, dynamic>(
+      'getNotificationVaultSnapshot',
+      {
+        if (query != null && query.isNotEmpty) 'query': query,
+        if (packageName != null && packageName.isNotEmpty) 'packageName': packageName,
+        'otpOnly': otpOnly,
+        'limit': limit,
+        'offset': offset,
+      },
+    );
+    return map ?? const <String, dynamic>{};
+  }
+
+  /// Deletes a single stored notification entry by its SQLite row [id].
+  Future<bool> deleteNotificationVaultEntry(int id) async =>
+      await _channel.invokeMethod<bool>('deleteNotificationVaultEntry', {'id': id}) ?? false;
+
+  /// Deletes all locally stored dismissed notifications from the vault.
+  Future<bool> clearNotificationVault() async =>
+      await _channel.invokeMethod<bool>('clearNotificationVault') ?? false;
+
+  /// Persists Notification Vault capture toggle, retention days, and excluded package filters.
+  Future<bool> saveNotificationVaultConfig({
+    required bool enabled,
+    required int retentionDays,
+    required List<String> excludedPackages,
+  }) async =>
+      await _channel.invokeMethod<bool>('saveNotificationVaultConfig', {
+        'enabled': enabled,
+        'retentionDays': retentionDays,
+        'excludedPackages': excludedPackages,
+      }) ??
+      false;
+
   /// Opens Android's file saver to export preferences and QR images into a `.switchly` ZIP archive.
   Future<BackupOutcome> exportBackup() async {
     final map = await _channel.invokeMapMethod<String, Object?>('exportBackup');
@@ -533,6 +587,8 @@ class QsChannel {
       _volumeChanged.add(map);
     } else if (call.method == 'onRemindersChanged') {
       _remindersChanged.add(null);
+    } else if (call.method == 'onNotificationVaultChanged') {
+      _notificationVaultChanged.add(null);
     }
     return null;
   }
@@ -541,5 +597,6 @@ class QsChannel {
     _launchRoutes.close();
     _volumeChanged.close();
     _remindersChanged.close();
+    _notificationVaultChanged.close();
   }
 }

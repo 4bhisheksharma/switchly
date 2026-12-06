@@ -15,6 +15,8 @@ import '../features/dns/bloc/dns_bloc.dart';
 import '../features/feedback/data/email_submission_service.dart';
 import '../features/network/bloc/network_bloc.dart';
 import '../features/network/data/network_repository.dart';
+import '../features/notification_vault/bloc/notification_vault_bloc.dart';
+import '../features/notification_vault/data/notification_vault_models.dart';
 import '../features/payment_qr/bloc/payment_qr_bloc.dart';
 import '../features/payment_qr/data/payment_qr.dart';
 import '../features/power/bloc/power_cubits.dart';
@@ -90,6 +92,11 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
   late final VolumeBloc _volumeBloc = VolumeBloc(_volumeRepository)..add(const VolumeStarted());
   late final RemindersRepository _remindersRepository = RemindersRepository(channel: widget.channel);
   late final RemindersBloc _remindersBloc = RemindersBloc(_remindersRepository)..add(const RemindersStarted());
+  late final NotificationVaultRepository _notificationVaultRepository =
+      NotificationVaultRepository(widget.channel);
+  late final NotificationVaultBloc _notificationVaultBloc =
+      NotificationVaultBloc(_notificationVaultRepository)
+        ..add(const NotificationVaultStarted());
   late final BackupRepository _backupRepository = BackupRepository(widget.channel);
   late final BsScriptCubit _bsScriptCubit = BsScriptCubit(widget.channel);
   final TileMessageCubit _tileMessageCubit = TileMessageCubit();
@@ -130,6 +137,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
         _publicModeBloc.add(const PublicModePermissionsChecked());
         _volumeBloc.add(const VolumeRefreshed());
         _remindersBloc.add(const RemindersRefreshed());
+        _notificationVaultBloc.add(const NotificationVaultRefreshed());
       },
       onPause: () => _batteryCubit.pause(),
     );
@@ -193,6 +201,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
     _publicModeBloc.close();
     _volumeBloc.close();
     _remindersBloc.close();
+    _notificationVaultBloc.close();
     widget.channel.dispose();
     super.dispose();
   }
@@ -209,6 +218,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
         RepositoryProvider.value(value: _publicModeRepository),
         RepositoryProvider.value(value: _volumeRepository),
         RepositoryProvider.value(value: _remindersRepository),
+        RepositoryProvider.value(value: _notificationVaultRepository),
         RepositoryProvider.value(value: _backupRepository),
         RepositoryProvider.value(value: widget.channel),
       ],
@@ -223,6 +233,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
           BlocProvider.value(value: _paymentQrBloc),
           BlocProvider.value(value: _volumeBloc),
           BlocProvider.value(value: _remindersBloc),
+          BlocProvider.value(value: _notificationVaultBloc),
           BlocProvider.value(value: _bsScriptCubit),
           BlocProvider.value(value: _tileMessageCubit),
           BlocProvider.value(value: _themeCubit),

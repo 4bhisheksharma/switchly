@@ -158,6 +158,13 @@ const remindersTile = TileDefinition(
   icon: Symbols.notifications_active_rounded,
 );
 
+const notificationVaultTile = TileDefinition(
+  id: 'notification_vault',
+  name: 'Notification vault',
+  description: 'Offline history of dismissed alerts and OTPs.',
+  icon: Symbols.history_rounded,
+);
+
 TileDefinition appScreenTimeTileForSlot(int slot) {
   return switch (slot) {
     2 => appScreenTimeTile2,

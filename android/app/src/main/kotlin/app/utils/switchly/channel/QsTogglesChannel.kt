@@ -33,6 +33,9 @@ import app.utils.switchly.accessibility.SwitchlyAccessibilityService
 import app.utils.switchly.dns.PrivateDns
 import app.utils.switchly.network.LaunchableApps
 import app.utils.switchly.network.WirelessDebugging
+import app.utils.switchly.notifications.NotificationVault
+import app.utils.switchly.notifications.NotificationVaultDb
+import app.utils.switchly.notifications.VaultConfig
 import app.utils.switchly.power.BatteryInfo
 import app.utils.switchly.power.Caffeine
 import app.utils.switchly.profiles.Profiles
@@ -92,6 +95,11 @@ class QsTogglesChannel(
     /** Notifies Flutter when reminders change natively (alarm fired, Done/Snooze notification action). */
     fun pushRemindersChanged() {
         channel.invokeMethod("onRemindersChanged", null)
+    }
+
+    /** Notifies Flutter when local Notification Vault entries or settings change natively. */
+    fun pushNotificationVaultChanged() {
+        channel.invokeMethod("onNotificationVaultChanged", null)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -541,6 +549,53 @@ class QsTogglesChannel(
             "openNotificationSettings" -> result.success(openNotificationSettings())
             "openExactAlarmSettings" -> result.success(openExactAlarmSettings())
             "sendTestReminderNotification" -> result.success(ReminderNotifier.showTest(activity))
+            "hasNotificationVaultAccess" -> result.success(NotificationVault.hasAccess(activity))
+            "openNotificationVaultSettings" -> result.success(NotificationVault.openAccessSettings(activity))
+            "getNotificationVaultSnapshot" -> background(result) {
+                val db = NotificationVaultDb.get(activity)
+                val config = NotificationVault.getConfig(activity)
+                db.pruneExpired(config.retentionDays)
+                val queryResult = db.query(
+                    searchQuery = call.argument("query"),
+                    packageName = call.argument("packageName"),
+                    otpOnly = call.argument<Boolean>("otpOnly") == true,
+                    limit = call.argument<Int>("limit") ?: 150,
+                    offset = call.argument<Int>("offset") ?: 0,
+                )
+                mapOf(
+                    "hasAccess" to NotificationVault.hasAccess(activity),
+                    "config" to config.toMap(),
+                    "totalCount" to queryResult.totalCount,
+                    "otpCount" to queryResult.otpCount,
+                    "entries" to queryResult.entries.map { it.toMap() },
+                    "apps" to db.distinctApps().map { it.toMap() },
+                )
+            }
+            "deleteNotificationVaultEntry" -> background(result) {
+                val id = (call.argument<Number>("id") ?: -1L).toLong()
+                val deleted = NotificationVaultDb.get(activity).deleteById(id)
+                if (deleted) NotificationVault.notifyChanged(activity)
+                deleted
+            }
+            "clearNotificationVault" -> background(result) {
+                NotificationVaultDb.get(activity).clearAll()
+                NotificationVault.notifyChanged(activity)
+                true
+            }
+            "saveNotificationVaultConfig" -> background(result) {
+                val enabled = call.argument<Boolean>("enabled") ?: true
+                val retentionDays = (call.argument<Number>("retentionDays") ?: 7).toInt().coerceIn(1, 30)
+                val excluded = call.argument<List<String>>("excludedPackages")?.toSet() ?: emptySet()
+                NotificationVault.saveConfig(
+                    activity,
+                    VaultConfig(
+                        enabled = enabled,
+                        retentionDays = retentionDays,
+                        excludedPackages = excluded,
+                    ),
+                )
+                true
+            }
             "exportBackup" -> launchBackupExport(result)
             "importBackup" -> launchBackupImport(result)
             else -> result.notImplemented()

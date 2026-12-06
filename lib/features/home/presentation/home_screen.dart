@@ -15,6 +15,7 @@ import '../../display/bloc/display_bloc.dart';
 import '../../display/data/display_models.dart';
 import '../../dns/bloc/dns_bloc.dart';
 import '../../network/bloc/network_bloc.dart';
+import '../../notification_vault/bloc/notification_vault_bloc.dart';
 import '../../payment_qr/bloc/payment_qr_bloc.dart';
 import '../../power/bloc/power_cubits.dart';
 import '../../power/data/power_models.dart';
@@ -89,6 +90,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final profileActive = context.select((ProfilesBloc b) => b.state.active != null);
     final screenTimeActive = context.select((ScreenTimeBloc b) => b.state.currentAppMillis > 0);
     final publicActive = context.select((PublicModeBloc b) => b.state.active);
+    final vaultActive = context.select(
+      (NotificationVaultBloc b) => b.state.hasAccess && b.state.config.enabled,
+    );
 
     final activeCount = [
       dnsActive,
@@ -100,6 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
       profileActive,
       screenTimeActive,
       publicActive,
+      vaultActive,
     ].where((bool a) => a).length;
 
     final isSearching = _searchQuery.isNotEmpty;
@@ -314,6 +319,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const _PublicModeTileRow(),
               _BsDateTileRow(onTap: widget.onOpenCalendarTab),
               _RemindersTileRow(onTap: widget.onOpenRemindersTab),
+              if (!hiddenTiles.contains('notification_vault')) const _NotificationVaultTileRow(),
               if (!hiddenTiles.contains('volume')) const _VolumeTileRow(),
               const _AppScreenTimeTileRow(),
               if (!hiddenTiles.contains('qr_scanner'))
@@ -389,6 +395,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (matches('reminders notification alert schedule alarm todo',
         'push notification date time reminder schedule repeat')) {
       list.add(_RemindersTileRow(onTap: widget.onOpenRemindersTab));
+    }
+    if (matches('notification vault history dismissed otp sms alerts recover',
+        'offline history of dismissed notifications otps cleared swiped')) {
+      list.add(const _NotificationVaultTileRow());
     }
     if (matches('volume slider loudness sound audio ring media mute silent',
         'volume slider control loudness media ringtone notification alarm sound audio levels')) {
@@ -1043,6 +1053,46 @@ class _RemindersTileRow extends StatelessWidget {
             icon: const Icon(Symbols.add_circle_outline_rounded, size: 22),
             onPressed: () =>
                 canAddTiles ? requestAddTile(context, remindersTile) : showAddTilesHelp(context),
+          ),
+          const Icon(Symbols.chevron_right_rounded, size: 20),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationVaultTileRow extends StatelessWidget {
+  const _NotificationVaultTileRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<NotificationVaultBloc>().state;
+    final canAddTiles = canRequestAddTile(context);
+
+    final status = !state.hasAccess
+        ? 'Grant Notification Access'
+        : !state.config.enabled
+            ? 'Paused · ${state.totalCount} saved'
+            : state.totalCount == 0
+                ? 'Listening offline'
+                : (state.otpCount > 0
+                    ? '${state.totalCount} saved · ${state.otpCount} OTP${state.otpCount == 1 ? '' : 's'}'
+                    : '${state.totalCount} alert${state.totalCount == 1 ? '' : 's'} saved');
+
+    return _TileRow(
+      tile: notificationVaultTile,
+      status: status,
+      active: state.hasAccess && state.config.enabled,
+      onTap: () => Navigator.of(context).pushNamed(AppRouter.notificationVault),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Add to Quick Settings',
+            icon: const Icon(Symbols.add_circle_outline_rounded, size: 22),
+            onPressed: () => canAddTiles
+                ? requestAddTile(context, notificationVaultTile)
+                : showAddTilesHelp(context),
           ),
           const Icon(Symbols.chevron_right_rounded, size: 20),
         ],

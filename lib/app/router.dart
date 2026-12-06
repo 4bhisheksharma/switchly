@@ -4,6 +4,7 @@ import '../features/calendar/presentation/calendar_screen.dart';
 import '../features/display/presentation/animation_screen.dart';
 import '../features/display/presentation/font_size_screen.dart';
 import '../features/dns/presentation/dns_screen.dart';
+import '../features/notification_vault/presentation/notification_vault_screen.dart';
 import '../features/volume/presentation/volume_screen.dart';
 import '../features/home/presentation/main_shell.dart';
 import '../features/screenshot/presentation/screenshot_screen.dart';
@@ -32,6 +33,7 @@ abstract final class AppRouter {
   static const publicMode = '/public-mode';
   static const volume = '/volume';
   static const reminders = '/reminders';
+  static const notificationVault = '/notification-vault';
 
   /// Pass the [Profile] to edit as `arguments`, or nothing to create one.
   static const profileEditor = '/profiles/edit';
@@ -55,6 +57,7 @@ abstract final class AppRouter {
         'public_mode' => publicMode,
         'volume' => volume,
         'reminders' => reminders,
+        'notification_vault' => notificationVault,
         _ => null,
       };
 
@@ -74,6 +77,7 @@ abstract final class AppRouter {
       publicMode => const PublicModeScreen(),
       volume => const VolumeScreen(),
       reminders => const RemindersScreen(),
+      notificationVault => const NotificationVaultScreen(),
       profileEditor => ProfileEditorScreen(editing: settings.arguments as Profile?),
       _ => null,
     };

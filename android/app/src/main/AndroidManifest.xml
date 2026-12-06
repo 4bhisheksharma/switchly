@@ -83,6 +83,7 @@
         <!-- Opened by the Payment QR tile; its own task so it never brings the main app along. -->
         <activity
             android:name=".payments.PaymentQrActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
@@ -116,6 +117,16 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/TransparentDialogActivityTheme" />
+
+        <!-- Opened by the Notification vault tile; requires unlock to protect private alerts & OTPs. -->
+        <activity
+            android:name=".notifications.NotificationVaultActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:showWhenLocked="false"
             android:taskAffinity=""
             android:theme="@style/TransparentDialogActivityTheme" />
 
@@ -428,6 +439,32 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Monitors foreground apps to block private apps and manages timeout while Public Mode is active." />
+        </service>
+
+        <!-- Notification History Vault: offline capture of dismissed notifications and OTP recovery. -->
+        <service
+            android:name=".tiles.NotificationVaultTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_notification_vault"
+            android:label="@string/tile_notification_vault"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+            <!-- Bound only on tap or refresh; see tiles/TileRefresher.kt. -->
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
+        <service
+            android:name=".notifications.NotificationVaultService"
+            android:exported="true"
+            android:label="@string/tile_notification_vault"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
         </service>
 
         <!-- Re-pushes tile state after an app update; SystemUI keeps the old state otherwise. -->

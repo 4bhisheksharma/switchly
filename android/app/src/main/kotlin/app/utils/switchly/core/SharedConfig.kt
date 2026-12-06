@@ -43,6 +43,9 @@ object PrefKeys {
 
     /** JSON array of reminders; see reminders/Reminders.kt for the shape. */
     const val REMINDERS = "reminders"
+
+    /** JSON: `{"enabled": Boolean, "retentionDays": Int, "excludedPackages": [String]}`. */
+    const val NOTIFICATION_VAULT_CONFIG = "notification_vault_config"
 }
 
 /**
