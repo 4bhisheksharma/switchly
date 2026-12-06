@@ -35,7 +35,7 @@ class ProfilesScreen extends StatelessWidget {
       ),
       child: Scaffold(
         floatingActionButton: FloatingActionButton.extended(
-          heroTag: 'profiles_fab',
+          heroTag: null,
           onPressed: () => Navigator.of(context).pushNamed(AppRouter.profileEditor),
           icon: const Icon(Symbols.add_rounded),
           label: const Text('New profile'),

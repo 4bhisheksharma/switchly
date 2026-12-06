@@ -129,7 +129,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'reminders_fab',
+        heroTag: null,
         onPressed: () => _addReminder(context),
         icon: const Icon(Symbols.add_alert_rounded),
         label: const Text('New reminder'),

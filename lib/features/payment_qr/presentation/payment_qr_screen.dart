@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import '../../../core/platform/qs_channel.dart';
 import '../../../core/tiles/tile_catalog.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/select_chip.dart';
+import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/tile_icon.dart';
 import '../../setup/presentation/add_tiles.dart';
 import '../bloc/payment_qr_bloc.dart';
@@ -35,7 +37,7 @@ class PaymentQrScreen extends StatelessWidget {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'payment_qr_fab',
+        heroTag: null,
         onPressed: () => _add(context),
         icon: const Icon(Symbols.add_photo_alternate_rounded),
         label: const Text('Add QR'),
@@ -51,124 +53,17 @@ class PaymentQrScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
             sliver: SliverToBoxAdapter(child: _IntroCard()),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Card(
-                  child: SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    secondary: const TileIcon(Symbols.brightness_7_rounded, active: true),
-                    title: const Text('Full brightness on display'),
-                    subtitle: const Text('Maximize display brightness while showing QR for fast scanning.'),
-                    value: state.maxBrightness,
-                    onChanged: (val) {
-                      HapticFeedback.selectionClick();
-                      context.read<PaymentQrBloc>().add(PaymentQrMaxBrightnessToggled(val));
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const TileIcon(Symbols.widgets_rounded, active: true),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Home screen widget',
-                                    style: Theme.of(context).textTheme.titleMedium,
-                                  ),
-                                  Text(
-                                    'Freely resizable · Fast 1-tap shortcut to show your QR',
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Center(
-                          child: GestureDetector(
-                            onTap: () => _showPaymentQrPreviewSheet(
-                              context,
-                              state.qrs.firstOrNull?.name ?? 'Tap to view QR',
-                            ),
-                            child: _PaymentQrWidgetPreview(
-                              qrName: state.qrs.firstOrNull?.name ?? 'Tap to view QR',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: () => _showPaymentQrPreviewSheet(
-                                context,
-                                state.qrs.firstOrNull?.name ?? 'Tap to view QR',
-                              ),
-                              icon: const Icon(Symbols.preview_rounded, size: 18),
-                              label: const Text('Preview'),
-                            ),
-                            const SizedBox(width: 8),
-                            FilledButton.icon(
-                              onPressed: () async {
-                                final channel = context.read<QsChannel>();
-                                final success = await channel.requestPinWidget('payment_qr');
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      success
-                                          ? 'Payment QR widget prompt displayed'
-                                          : 'To add the widget, touch & hold an empty area on your home screen and choose Switchly.',
-                                    ),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(Symbols.add_to_home_screen_rounded, size: 18),
-                              label: const Text('Add Widget'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
           if (state.loaded && qrs.isEmpty)
-            const SliverFillRemaining(hasScrollBody: false, child: _EmptyState())
-          else ...[
+            SliverToBoxAdapter(child: _EmptyState(onAdd: () => _add(context)))
+          else if (qrs.isNotEmpty) ...[
             const SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverToBoxAdapter(
-                child: SectionHeader('Saved', subtitle: 'Tap to preview. The first one opens by default.'),
+                child: SectionHeader('Saved', subtitle: 'Tap to preview · Drag to set default QR'),
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverReorderableList(
                 itemCount: qrs.length,
                 onReorderItem: (from, to) {
@@ -187,6 +82,111 @@ class PaymentQrScreen extends StatelessWidget {
               ),
             ),
           ],
+          const SliverPadding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+            sliver: SliverToBoxAdapter(child: SectionHeader('Display & Widget')),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: Card(
+                child: SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  secondary: const TileIcon(Symbols.brightness_7_rounded, active: true),
+                  title: const Text('Full brightness on display'),
+                  subtitle: const Text('Maximize display brightness while showing QR for fast scanning.'),
+                  value: state.maxBrightness,
+                  onChanged: (val) {
+                    HapticFeedback.selectionClick();
+                    context.read<PaymentQrBloc>().add(PaymentQrMaxBrightnessToggled(val));
+                  },
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 120),
+            sliver: SliverToBoxAdapter(
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const TileIcon(Symbols.widgets_rounded, active: true),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Home screen widget',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                                Text(
+                                  'Freely resizable · Fast 1-tap shortcut to show your QR',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Center(
+                        child: GestureDetector(
+                          onTap: () => _showPaymentQrPreviewSheet(
+                            context,
+                            state.qrs.firstOrNull?.name ?? 'Tap to view QR',
+                          ),
+                          child: _PaymentQrWidgetPreview(
+                            qrName: state.qrs.firstOrNull?.name ?? 'Tap to view QR',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => _showPaymentQrPreviewSheet(
+                              context,
+                              state.qrs.firstOrNull?.name ?? 'Tap to view QR',
+                            ),
+                            icon: const Icon(Symbols.preview_rounded, size: 18),
+                            label: const Text('Preview'),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton.icon(
+                            onPressed: () async {
+                              final channel = context.read<QsChannel>();
+                              final success = await channel.requestPinWidget('payment_qr');
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    success
+                                        ? 'Payment QR widget prompt displayed'
+                                        : 'To add the widget, touch & hold an empty area on your home screen and choose Switchly.',
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Symbols.add_to_home_screen_rounded, size: 18),
+                            label: const Text('Add Widget'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -297,32 +297,10 @@ class _IntroCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                if (canRequestAddTile(context)) const AddTileButton(paymentQrTile),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final channel = context.read<QsChannel>();
-                    final success = await channel.requestPinWidget('payment_qr');
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          success
-                              ? 'Payment QR widget prompt displayed'
-                              : 'To add the widget, touch & hold your home screen and choose Switchly.',
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Symbols.widgets_rounded, size: 20),
-                  label: const Text('Add Home Widget'),
-                ),
-              ],
-            ),
+            if (canRequestAddTile(context)) ...[
+              const SizedBox(height: 16),
+              const AddTileButton(paymentQrTile),
+            ],
           ],
         ),
       ),
@@ -331,18 +309,20 @@ class _IntroCard extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+  const _EmptyState({required this.onAdd});
+
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 32, 32, 120),
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 20),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const TileIcon(Symbols.qr_code_2_rounded, size: 72),
-          const SizedBox(height: 20),
+          const TileIcon(Symbols.qr_code_2_rounded, size: 68),
+          const SizedBox(height: 18),
           Text('No QR codes yet', style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
           Text(
@@ -350,6 +330,12 @@ class _EmptyState extends StatelessWidget {
             'then add it here.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Symbols.add_photo_alternate_rounded, size: 18),
+            label: const Text('Add QR'),
           ),
         ],
       ),
@@ -367,29 +353,57 @@ class _QrCard extends StatelessWidget {
     showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.9),
-      builder: (context) => GestureDetector(
-        onTap: () => Navigator.of(context).pop(),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28)),
-                  child: Image.file(File(qr.path), fit: BoxFit.contain),
+      builder: (dialogCtx) {
+        final size = MediaQuery.sizeOf(dialogCtx);
+        final maxImgW = math.min(size.width - 88, 380.0).clamp(140.0, 380.0);
+        final maxImgH = (size.height * 0.58).clamp(140.0, 520.0);
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(dialogCtx).pop(),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      onTap: () {},
+                      child: Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: maxImgW, maxHeight: maxImgH),
+                          child: Image.file(File(qr.path), fit: BoxFit.contain),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      qr.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(dialogCtx).textTheme.titleLarge?.copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Tap outside to close',
+                      style: Theme.of(dialogCtx)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: Colors.white.withValues(alpha: 0.65)),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  qr.name,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -456,7 +470,22 @@ class _QrCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: Text(qr.name, style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          qr.name,
+                          style: theme.textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (index == 0) ...[
+                        const SizedBox(width: 8),
+                        const StatusPill('Default', highlighted: true),
+                      ],
+                    ],
+                  ),
                 ),
                 PopupMenuButton<String>(
                   tooltip: 'Options',
