@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../features/calendar/presentation/calendar_screen.dart';
-import '../features/display/presentation/animation_screen.dart';
-import '../features/display/presentation/font_size_screen.dart';
-import '../features/dns/presentation/dns_screen.dart';
-import '../features/notification_vault/presentation/notification_vault_screen.dart';
-import '../features/volume/presentation/volume_screen.dart';
-import '../features/home/presentation/main_shell.dart';
-import '../features/screenshot/presentation/screenshot_screen.dart';
-import '../features/payment_qr/presentation/payment_qr_screen.dart';
-import '../features/power/presentation/caffeine_screen.dart';
-import '../features/profiles/data/profile_models.dart';
-import '../features/profiles/presentation/profile_editor_screen.dart';
-import '../features/profiles/presentation/profiles_screen.dart';
-import '../features/quick_texts/presentation/quick_texts_screen.dart';
-import '../features/public_mode/presentation/public_mode_screen.dart';
-import '../features/reminders/presentation/reminders_screen.dart';
-import '../features/screen_time/presentation/screen_time_screen.dart';
+import '../../features/calendar/presentation/calendar_screen.dart';
+import '../../features/display/presentation/animation_screen.dart';
+import '../../features/display/presentation/font_size_screen.dart';
+import '../../features/dns/presentation/dns_screen.dart';
+import '../../features/notification_vault/presentation/notification_vault_screen.dart';
+import '../../features/volume/presentation/volume_screen.dart';
+import '../../features/home/presentation/main_shell.dart';
+import '../../features/screenshot/presentation/screenshot_screen.dart';
+import '../../features/payment_qr/presentation/payment_qr_screen.dart';
+import '../../features/power/presentation/caffeine_screen.dart';
+import '../../features/profiles/data/profile_models.dart';
+import '../../features/profiles/presentation/profile_editor_screen.dart';
+import '../../features/profiles/presentation/profiles_screen.dart';
+import '../../features/quick_texts/presentation/quick_texts_screen.dart';
+import '../../features/public_mode/presentation/public_mode_screen.dart';
+import '../../features/reminders/presentation/reminders_screen.dart';
+import '../../features/screen_time/presentation/screen_time_screen.dart';
 
 abstract final class AppRouter {
   static const root = '/';

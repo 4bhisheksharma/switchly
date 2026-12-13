@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../../../app/router.dart';
+import '../../../../core/app/router.dart';
 import '../../../../core/platform/qs_channel.dart';
 import '../../../../core/widgets/tile_icon.dart';
 import '../../bloc/public_mode_bloc.dart';

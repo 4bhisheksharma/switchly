@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../../app/router.dart';
+import '../../../core/app/router.dart';
 import '../../../core/tiles/tile_catalog.dart';
 import '../../../core/widgets/hero_status_card.dart';
 import '../../../core/widgets/section_header.dart';
