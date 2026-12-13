@@ -1,5 +1,8 @@
+import 'package:nepali_utils/nepali_utils.dart';
 import 'package:nepdate/nepdate.dart';
 import 'package:nepdate_patro/nepdate_patro.dart';
+
+import 'bs_patro_corrections.dart';
 
 /// Representation of Nepali patro metadata for a single Bikram Sambat day.
 final class BsPatroDay {
@@ -54,7 +57,8 @@ final class BsPatroDay {
   }
 }
 
-/// Provides lookup for tithi, holidays, and events using the verified `nepdate_patro` tables.
+/// Provides lookup for tithi, holidays, and events using `nepdate_patro` tables paired with
+/// verified holiday/festival corrections and BS 2084+ astronomical tithi computation.
 abstract final class BsPatro {
   static final Map<int, BsPatroDay> _cache = {};
 
@@ -65,22 +69,36 @@ abstract final class BsPatro {
     if (cached != null) return cached;
 
     try {
-      final nDate = NepaliDate.fromBs(year, month, day);
-      final cInfo = info(nDate);
+      String? tithiNp;
+      String? tithiEn;
+      var isHoliday = false;
+      var eventsNp = <String>[];
+      var eventsEn = <String>[];
 
-      final tithiNp = cInfo.tithi?.nepali;
-      final tithiEn = cInfo.tithi?.english;
+      // Upstream `nepdate_patro` covers through BS 2083 accurately once patched via overrides,
+      // whereas BS 2084+ lacks tithis, diverges on month lengths, and leaks stale 2082 holidays.
+      if (year <= 2083) {
+        final nDate = NepaliDate.fromBs(year, month, day);
+        final cInfo = info(nDate);
+        tithiNp = cInfo.tithi?.nepali;
+        tithiEn = cInfo.tithi?.english;
+        isHoliday = cInfo.isPublicHoliday;
+        eventsNp = cInfo.events.map((e) => e.nepali).toList();
+        eventsEn = cInfo.events.map((e) => e.english).toList();
+      }
 
-      final isHoliday = cInfo.isPublicHoliday;
-      final eventsNp = cInfo.events.map((e) => e.nepali).toList();
-      final eventsEn = cInfo.events.map((e) => e.english).toList();
+      if (tithiNp == null || tithiEn == null) {
+        final adDate = NepaliDateTime(year, month, day).toDateTime();
+        final (np, en) = BsPatroCorrections.astronomicalTithiForAd(adDate);
+        tithiNp = np;
+        tithiEn = en;
+      }
 
-      String? holidayNameNp;
-      String? holidayNameEn;
-
-      if (eventsNp.isNotEmpty) {
-        holidayNameNp = eventsNp.first;
-        holidayNameEn = eventsEn.first;
+      final patch = BsPatroCorrections.overrideForKey(key);
+      if (patch != null) {
+        isHoliday = patch.isHoliday;
+        eventsNp = patch.eventsNp;
+        eventsEn = patch.eventsEn;
       }
 
       final result = BsPatroDay(
@@ -90,8 +108,8 @@ abstract final class BsPatro {
         tithiNp: tithiNp,
         tithiEn: tithiEn,
         isHoliday: isHoliday,
-        holidayNameNp: holidayNameNp,
-        holidayNameEn: holidayNameEn,
+        holidayNameNp: eventsNp.isNotEmpty ? eventsNp.first : null,
+        holidayNameEn: eventsEn.isNotEmpty ? eventsEn.first : null,
         eventsNp: eventsNp,
         eventsEn: eventsEn,
       );
@@ -103,4 +121,3 @@ abstract final class BsPatro {
     }
   }
 }
-

@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'core/app/app.dart';
 import 'core/platform/qs_channel.dart';

@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Rounded-square icon badge that gently tints with the accent colour when [active].

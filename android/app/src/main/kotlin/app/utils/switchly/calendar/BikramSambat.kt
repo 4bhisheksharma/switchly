@@ -72,6 +72,23 @@ object BikramSambat {
 
     private fun monthsOf(year: Int): IntArray? = BsMonthData.MONTH_DAYS.getOrNull(year - BsMonthData.FIRST_YEAR)
 
+    /** Converts a [BsDate] back to Gregorian using the verified [BsMonthData] lengths. */
+    fun toAd(date: BsDate): LocalDate? {
+        if (date.year < EPOCH_BS_YEAR || date.month !in 1..12 || date.day < 1) return null
+        var days = 0L
+        for (y in EPOCH_BS_YEAR until date.year) {
+            val months = monthsOf(y) ?: return null
+            days += months.sum()
+        }
+        val currentMonths = monthsOf(date.year) ?: return null
+        if (date.day > currentMonths[date.month - 1]) return null
+        for (m in 0 until date.month - 1) {
+            days += currentMonths[m]
+        }
+        days += date.day - 1
+        return EPOCH_AD.plusDays(days)
+    }
+
     fun monthName(month: Int, nepali: Boolean): String = (if (nepali) MONTHS_NE else MONTHS_EN)[month - 1]
 
     fun weekday(day: DayOfWeek, nepali: Boolean): String =
@@ -90,21 +107,45 @@ object BikramSambat {
     /** Looks up tithi, holiday, and cultural events for [date]. */
     fun patroInfo(date: BsDate): BsPatroInfo? {
         return try {
-            val nepaliDate = io.github.sanamhub.nepdate.NepaliDate.of(date.year, date.month, date.day)
-            val info = io.github.sanamhub.nepdate.patro.Patro.info(nepaliDate)
-            val tithiNp = info.tithi?.nepali
-            val tithiEn = info.tithi?.english
-            val isHoliday = info.isPublicHoliday
-            val eventsNp = info.events.map { it.nepali }
-            val eventsEn = info.events.map { it.english }
-            val holidayNp = eventsNp.firstOrNull()
-            val holidayEn = eventsEn.firstOrNull()
+            var tithiNp: String? = null
+            var tithiEn: String? = null
+            var isHoliday = false
+            var eventsNp: List<String> = emptyList()
+            var eventsEn: List<String> = emptyList()
+
+            if (date.year <= 2083) {
+                val nepaliDate = io.github.sanamhub.nepdate.NepaliDate.of(date.year, date.month, date.day)
+                val info = io.github.sanamhub.nepdate.patro.Patro.info(nepaliDate)
+                tithiNp = info.tithi?.nepali
+                tithiEn = info.tithi?.english
+                isHoliday = info.isPublicHoliday
+                eventsNp = info.events.map { it.nepali }
+                eventsEn = info.events.map { it.english }
+            }
+
+            if (tithiNp == null || tithiEn == null) {
+                val adDate = toAd(date)
+                if (adDate != null) {
+                    val computed = BsPatroCorrections.astronomicalTithiForAd(adDate)
+                    tithiNp = computed.first
+                    tithiEn = computed.second
+                }
+            }
+
+            val key = date.year * 10000 + date.month * 100 + date.day
+            val patch = BsPatroCorrections.overrideForKey(key)
+            if (patch != null) {
+                isHoliday = patch.isHoliday
+                eventsNp = patch.eventsNp
+                eventsEn = patch.eventsEn
+            }
+
             BsPatroInfo(
                 tithiNp = tithiNp,
                 tithiEn = tithiEn,
                 isHoliday = isHoliday,
-                holidayNp = holidayNp,
-                holidayEn = holidayEn,
+                holidayNp = eventsNp.firstOrNull(),
+                holidayEn = eventsEn.firstOrNull(),
                 eventsNp = eventsNp,
                 eventsEn = eventsEn,
             )
