@@ -12,6 +12,8 @@ import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/tile_icon.dart';
 import '../../calendar/data/bs_format.dart';
+import '../../data_pack/bloc/data_pack_cubit.dart';
+import '../../data_pack/data/data_pack_models.dart';
 import '../../display/bloc/display_bloc.dart';
 import '../../display/data/display_models.dart';
 import '../../dns/bloc/dns_bloc.dart';
@@ -286,9 +288,11 @@ class _HomeScreenState extends State<HomeScreen> {
         if (showAll || _selectedCategory == _Category.network)
           _GroupedSection(
             title: 'Network',
-            subtitle: 'Encrypted DNS and wireless debugging',
+            subtitle: 'Encrypted DNS, mobile data, balance and wireless debugging',
             children: [
               const _PrivateDnsTileRow(),
+              const _DataPackTileRow(),
+              const _BalanceTileRow(),
               if (!hiddenTiles.contains('wireless_debugging')) const _WirelessDebuggingTileRow(),
             ],
           ),
@@ -368,6 +372,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (matches('private dns', 'encrypted network doh provider cycle')) {
       list.add(const _PrivateDnsTileRow());
+    }
+    if (matches('data pack mobile data usage', 'ncell ntc nepal telecom internet mb gb remaining expiry')) {
+      list.add(const _DataPackTileRow());
+    }
+    if (matches('balance check ussd', 'ncell ntc nepal telecom recharge sim credit *400# *101#')) {
+      list.add(const _BalanceTileRow());
     }
     if (matches('screenshot', 'take screen capture snapshot record display')) {
       list.add(const _ScreenshotTileRow());
@@ -1093,6 +1103,82 @@ class _NotificationVaultTileRow extends StatelessWidget {
             icon: const Icon(Symbols.add_circle_outline_rounded, size: 22),
             onPressed: () => canAddTiles
                 ? requestAddTile(context, notificationVaultTile)
+                : showAddTilesHelp(context),
+          ),
+          const Icon(Symbols.chevron_right_rounded, size: 20),
+        ],
+      ),
+    );
+  }
+}
+
+class _DataPackTileRow extends StatelessWidget {
+  const _DataPackTileRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<DataPackCubit>().state;
+    final s = state.status;
+    final String status;
+    if (!state.hasUsageAccess && !state.loading) {
+      status = 'Usage permission required';
+    } else if (!state.hasPack || s == null) {
+      status = 'Set up your NTC or Ncell pack';
+    } else if (s.expired) {
+      status = '${state.config!.displayName} expired';
+    } else if (s.usedUp) {
+      status = 'Used up · ${s.daysLeft}d left on pack';
+    } else {
+      status = '${formatDataBytes(s.remainingBytes)} left · ${s.daysLeft}d';
+    }
+    return _TileRow(
+      tile: dataPackTile,
+      status: status,
+      active: s != null && !s.expired && !s.usedUp,
+      onTap: () => Navigator.of(context).pushNamed(AppRouter.dataPack),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Add to Quick Settings',
+            icon: const Icon(Symbols.add_circle_outline_rounded, size: 22),
+            onPressed: () =>
+                canRequestAddTile(context) ? requestAddTile(context, dataPackTile) : showAddTilesHelp(context),
+          ),
+          const Icon(Symbols.chevron_right_rounded, size: 20),
+        ],
+      ),
+    );
+  }
+}
+
+class _BalanceTileRow extends StatelessWidget {
+  const _BalanceTileRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<DataPackCubit>().state;
+    final last = state.lastBalance;
+    final status = state.checkingBalance
+        ? 'Checking…'
+        : last != null && last.ok && last.summary != null
+            ? last.summary!
+            : state.balanceCode != null
+                ? 'One tap · ${state.balanceCode}'
+                : 'Check SIM balance with one tap';
+    return _TileRow(
+      tile: balanceCheckTile,
+      status: status,
+      active: false,
+      onTap: () => Navigator.of(context).pushNamed(AppRouter.dataPack),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Add to Quick Settings',
+            icon: const Icon(Symbols.add_circle_outline_rounded, size: 22),
+            onPressed: () => canRequestAddTile(context)
+                ? requestAddTile(context, balanceCheckTile)
                 : showAddTilesHelp(context),
           ),
           const Icon(Symbols.chevron_right_rounded, size: 20),

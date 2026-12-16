@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import app.utils.switchly.BuildConfig
+import app.utils.switchly.datapack.DataPackAlerts
 import app.utils.switchly.reminders.ReminderScheduler
 import app.utils.switchly.tiles.TileRefresher
 import app.utils.switchly.widgets.WidgetRefresher
@@ -220,6 +221,9 @@ object BackupManager {
             // Re-sync native Android alarms, tiles, and home widgets with restored state.
             try {
                 ReminderScheduler.syncAll(context)
+            } catch (_: Exception) {}
+            try {
+                DataPackAlerts.sync(context)
             } catch (_: Exception) {}
             try {
                 TileRefresher.refreshAll(context)

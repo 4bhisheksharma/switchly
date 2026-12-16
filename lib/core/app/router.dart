@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/calendar/presentation/calendar_screen.dart';
+import '../../features/data_pack/presentation/data_pack_screen.dart';
 import '../../features/display/presentation/animation_screen.dart';
 import '../../features/display/presentation/font_size_screen.dart';
 import '../../features/dns/presentation/dns_screen.dart';
@@ -35,6 +36,7 @@ abstract final class AppRouter {
   static const volume = '/volume';
   static const reminders = '/reminders';
   static const notificationVault = '/notification-vault';
+  static const dataPack = '/data-pack';
 
   /// Pass the [Profile] to edit as `arguments`, or nothing to create one.
   static const profileEditor = '/profiles/edit';
@@ -59,6 +61,7 @@ abstract final class AppRouter {
         'volume' => volume,
         'reminders' => reminders,
         'notification_vault' => notificationVault,
+        'data_pack' || 'balance_check' => dataPack,
         _ => null,
       };
 
@@ -79,6 +82,7 @@ abstract final class AppRouter {
       volume => const VolumeScreen(),
       reminders => const RemindersScreen(),
       notificationVault => const NotificationVaultScreen(),
+      dataPack => const DataPackScreen(),
       profileEditor => ProfileEditorScreen(editing: settings.arguments as Profile?),
       _ => null,
     };

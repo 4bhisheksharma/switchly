@@ -11,6 +11,7 @@ import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/tile_icon.dart';
 import '../../calendar/data/bs_format.dart';
 import '../../closed_testing/cubit/closed_testing_cubit.dart';
+import '../../data_pack/bloc/data_pack_cubit.dart';
 import '../../closed_testing/presentation/closed_testing_dialog.dart';
 import '../../display/bloc/display_bloc.dart';
 import '../../dns/bloc/dns_bloc.dart';
@@ -171,6 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _trySync(() => context.read<PublicModeBloc>().add(const PublicModeStarted()));
     _trySync(() => context.read<SetupBloc>().add(const SetupPermissionCheckRequested()));
     _trySync(() => context.read<CaffeineCubit>().load());
+    _trySync(() => context.read<DataPackCubit>().load());
 
     await Future.wait([
       _tryRun(() => context.read<ThemeCubit>().reload()),

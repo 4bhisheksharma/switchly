@@ -3,6 +3,7 @@ package app.utils.switchly.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import app.utils.switchly.datapack.DataPackAlerts
 import app.utils.switchly.tiles.ReminderTile
 import app.utils.switchly.tiles.TileRefresher
 
@@ -27,6 +28,8 @@ class ReminderBootReceiver : BroadcastReceiver() {
 
         val appContext = context.applicationContext
         val now = System.currentTimeMillis()
+        // Alarms don't survive a reboot or update; the data pack's hourly check is one too.
+        DataPackAlerts.sync(appContext)
 
         synchronized(Reminders) {
             val all = Reminders.all(appContext)

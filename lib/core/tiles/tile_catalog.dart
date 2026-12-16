@@ -165,6 +165,20 @@ const notificationVaultTile = TileDefinition(
   icon: Symbols.history_rounded,
 );
 
+const dataPackTile = TileDefinition(
+  id: 'data_pack',
+  name: 'Data pack',
+  description: 'Mobile data left in your pack and days until it expires.',
+  icon: Symbols.data_usage_rounded,
+);
+
+const balanceCheckTile = TileDefinition(
+  id: 'balance_check',
+  name: 'Balance',
+  description: 'Check your SIM balance with one tap, no dialing codes.',
+  icon: Symbols.account_balance_wallet_rounded,
+);
+
 TileDefinition appScreenTimeTileForSlot(int slot) {
   return switch (slot) {
     2 => appScreenTimeTile2,

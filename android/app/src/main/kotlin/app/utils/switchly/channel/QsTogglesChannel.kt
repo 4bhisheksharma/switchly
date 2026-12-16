@@ -26,6 +26,10 @@ import app.utils.switchly.core.BackupManager
 import app.utils.switchly.core.InstallSource
 import app.utils.switchly.core.Permissions
 import app.utils.switchly.core.SharedConfig
+import app.utils.switchly.datapack.DataPack
+import app.utils.switchly.datapack.DataPackAlerts
+import app.utils.switchly.datapack.DataPackMath
+import app.utils.switchly.datapack.MobileDataUsage
 import app.utils.switchly.display.AnimationScale
 import app.utils.switchly.display.FontScale
 import app.utils.switchly.display.Grayscale
@@ -596,6 +600,55 @@ class QsTogglesChannel(
                 )
                 true
             }
+            "getDataPackState" -> background(result) {
+                val now = System.currentTimeMillis()
+                val hasAccess = DataPack.hasUsageAccess(activity)
+                val config = DataPack.config(activity)
+                val status = if (hasAccess) DataPack.status(activity, now) else null
+                mapOf(
+                    "hasUsageAccess" to hasAccess,
+                    "configured" to (config != null),
+                    "status" to status?.let(DataPack::statusMap),
+                    "measuredBytes" to if (status != null) DataPack.measuredThisCycle(activity, now) else 0L,
+                    "now" to now,
+                )
+            }
+            "getDataPackApps" -> background(result) {
+                val now = System.currentTimeMillis()
+                val config = DataPack.config(activity)
+                if (config == null || !DataPack.hasUsageAccess(activity)) {
+                    emptyList<Map<String, Any?>>()
+                } else {
+                    val start = DataPackMath.cycleStart(config, now)
+                    val end = minOf(now, DataPackMath.expiresAt(config, now))
+                    MobileDataUsage.byApp(activity, start, end).map {
+                        mapOf(
+                            "package" to it.packageName,
+                            "label" to it.label,
+                            "bytes" to it.bytes,
+                            "icon" to it.icon,
+                        )
+                    }
+                }
+            }
+            "syncDataPack" -> background(result) {
+                DataPackAlerts.sync(activity)
+                DataPack.refreshTiles(activity)
+                true
+            }
+            "getBalanceState" -> background(result) {
+                mapOf(
+                    "hasCallPermission" to DataPack.hasCallPermission(activity),
+                    "code" to DataPack.balanceCode(activity),
+                    "checking" to DataPack.isChecking,
+                    "carrier" to DataPack.carrierInfo(activity),
+                    "last" to DataPack.lastBalance(activity)?.toMap(),
+                )
+            }
+            "checkBalance" -> DataPack.checkBalance(activity, call.argument<String>("code")) {
+                result.success(it.toMap())
+            }
+            "requestCallPermission" -> requestCallPermission(result)
             "exportBackup" -> launchBackupExport(result)
             "importBackup" -> launchBackupImport(result)
             else -> result.notImplemented()
@@ -623,6 +676,7 @@ class QsTogglesChannel(
 
     private var pendingDeviceAuth: MethodChannel.Result? = null
     private var pendingNotificationPermission: MethodChannel.Result? = null
+    private var pendingCallPermission: MethodChannel.Result? = null
     private var pendingBackupExport: MethodChannel.Result? = null
     private var pendingBackupImport: MethodChannel.Result? = null
 
@@ -707,7 +761,42 @@ class QsTogglesChannel(
             res.success(granted && ReminderNotifier.areNotificationsAllowed(activity))
             return true
         }
+        if (requestCode == REQUEST_CALL_PHONE) {
+            val res = pendingCallPermission ?: return true
+            pendingCallPermission = null
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            if (granted) DataPack.refreshTiles(activity)
+            res.success(granted)
+            return true
+        }
         return false
+    }
+
+    /**
+     * Asks for CALL_PHONE (needed to send USSD codes). If the user chose "Don't ask again",
+     * Android won't show the prompt, so open the app's settings page instead.
+     */
+    private fun requestCallPermission(result: MethodChannel.Result) {
+        if (DataPack.hasCallPermission(activity)) {
+            result.success(true)
+            return
+        }
+        val state = SharedConfig.nativeState(activity)
+        val askedBefore = state.getBoolean(KEY_ASKED_CALL_PERM, false)
+        if (askedBefore && !activity.shouldShowRequestPermissionRationale(Manifest.permission.CALL_PHONE)) {
+            try {
+                activity.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")),
+                )
+            } catch (_: ActivityNotFoundException) {
+            }
+            result.success(false)
+            return
+        }
+        state.edit().putBoolean(KEY_ASKED_CALL_PERM, true).apply()
+        pendingCallPermission?.success(false)
+        pendingCallPermission = result
+        activity.requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), REQUEST_CALL_PHONE)
     }
 
     private fun requestNotificationPermission(result: MethodChannel.Result) {
@@ -864,6 +953,8 @@ class QsTogglesChannel(
         private const val REQUEST_POST_NOTIFICATIONS = 4713
         private const val REQUEST_EXPORT_BACKUP = 4714
         private const val REQUEST_IMPORT_BACKUP = 4715
+        private const val REQUEST_CALL_PHONE = 4716
+        private const val KEY_ASKED_CALL_PERM = "asked_call_phone_permission"
         private const val KEY_ASKED_NOTIF_PERM = "asked_post_notifications"
     }
 }

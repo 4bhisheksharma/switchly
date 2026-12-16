@@ -46,6 +46,15 @@ object PrefKeys {
 
     /** JSON: `{"enabled": Boolean, "retentionDays": Int, "excludedPackages": [String]}`. */
     const val NOTIFICATION_VAULT_CONFIG = "notification_vault_config"
+
+    /**
+     * JSON: `{"name", "totalBytes", "startedAt", "validityDays", "autoRenew", "alertsEnabled",
+     * "alertPercent", "adjustmentBytes", "adjustmentCycleStart"}`; see datapack/DataPackMath.kt.
+     */
+    const val DATA_PACK_CONFIG = "data_pack_config"
+
+    /** JSON: `{"ussdCode": String}`, the operator's balance code such as `*400#`. */
+    const val BALANCE_CHECK_CONFIG = "balance_check_config"
 }
 
 /**

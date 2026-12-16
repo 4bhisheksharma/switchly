@@ -553,6 +553,29 @@ class QsChannel {
       }) ??
       false;
 
+  /// Usage access, whether a pack is saved, and its status (see `DataPack.statusMap`).
+  Future<Map<Object?, Object?>> getDataPackState() async =>
+      await _channel.invokeMapMethod<Object?, Object?>('getDataPackState') ?? const {};
+
+  /// Mobile data per app for the current pack cycle, largest first.
+  Future<List<Map<Object?, Object?>>> getDataPackApps() async =>
+      await _channel.invokeListMethod<Map<Object?, Object?>>('getDataPackApps') ?? const [];
+
+  /// Re-reads the saved pack: reschedules alerts and refreshes the Data pack and Balance tiles.
+  Future<bool> syncDataPack() async => await _channel.invokeMethod<bool>('syncDataPack') ?? false;
+
+  /// Call permission, saved/suggested balance code, SIM operator and the last result.
+  Future<Map<Object?, Object?>> getBalanceState() async =>
+      await _channel.invokeMapMethod<Object?, Object?>('getBalanceState') ?? const {};
+
+  /// Sends the USSD balance code ([code], or the saved one) and waits for the operator's reply.
+  Future<Map<Object?, Object?>> checkBalance([String? code]) async =>
+      await _channel.invokeMapMethod<Object?, Object?>('checkBalance', {'code': code}) ?? const {};
+
+  /// Asks for CALL_PHONE, needed to send USSD codes. Opens app settings if it was denied for good.
+  Future<bool> requestCallPermission() async =>
+      await _channel.invokeMethod<bool>('requestCallPermission') ?? false;
+
   /// Opens Android's file saver to export preferences and QR images into a `.switchly` ZIP archive.
   Future<BackupOutcome> exportBackup() async {
     final map = await _channel.invokeMapMethod<String, Object?>('exportBackup');

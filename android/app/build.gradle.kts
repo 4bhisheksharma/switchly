@@ -125,6 +125,10 @@ dependencies {
     // Nepali calendar patro (tithi, holidays, events)
     implementation("io.github.sanamhub:nepdate:0.1.0-beta.1")
     implementation("io.github.sanamhub:nepdate-patro:0.1.0-beta.1")
+
+    // JVM unit tests (src/test). org.json is stubbed in android.jar, so tests need the real one.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
 
 // Fallback so running `flutter run` without `--flavor` finds the debug APK.

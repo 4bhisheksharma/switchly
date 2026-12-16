@@ -9,6 +9,8 @@ import 'package:in_app_update/in_app_update.dart' as play_update;
 import '../platform/qs_channel.dart';
 import '../../features/closed_testing/cubit/closed_testing_cubit.dart';
 import '../../features/closed_testing/data/closed_testing_repository.dart';
+import '../../features/data_pack/bloc/data_pack_cubit.dart';
+import '../../features/data_pack/data/data_pack_repository.dart';
 import '../../features/display/bloc/display_bloc.dart';
 import '../../features/display/data/display_repository.dart';
 import '../../features/calendar/data/bs_format.dart';
@@ -98,6 +100,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
   late final NotificationVaultBloc _notificationVaultBloc =
       NotificationVaultBloc(_notificationVaultRepository)
         ..add(const NotificationVaultStarted());
+  late final DataPackCubit _dataPackCubit = DataPackCubit(DataPackRepository(widget.channel))..load();
   late final BackupRepository _backupRepository = BackupRepository(widget.channel);
   late final BsScriptCubit _bsScriptCubit = BsScriptCubit(widget.channel);
   final TileMessageCubit _tileMessageCubit = TileMessageCubit();
@@ -139,6 +142,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
         _volumeBloc.add(const VolumeRefreshed());
         _remindersBloc.add(const RemindersRefreshed());
         _notificationVaultBloc.add(const NotificationVaultRefreshed());
+        _dataPackCubit.load();
       },
       onPause: () => _batteryCubit.pause(),
     );
@@ -203,6 +207,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
     _volumeBloc.close();
     _remindersBloc.close();
     _notificationVaultBloc.close();
+    _dataPackCubit.close();
     widget.channel.dispose();
     super.dispose();
   }
@@ -235,6 +240,7 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
           BlocProvider.value(value: _volumeBloc),
           BlocProvider.value(value: _remindersBloc),
           BlocProvider.value(value: _notificationVaultBloc),
+          BlocProvider.value(value: _dataPackCubit),
           BlocProvider.value(value: _bsScriptCubit),
           BlocProvider.value(value: _tileMessageCubit),
           BlocProvider.value(value: _themeCubit),

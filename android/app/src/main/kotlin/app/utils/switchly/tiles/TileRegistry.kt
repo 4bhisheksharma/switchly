@@ -44,6 +44,8 @@ object TileRegistry {
             R.string.tile_notification_vault,
             R.drawable.ic_tile_notification_vault,
         ),
+        TileInfo("data_pack", DataPackTile::class.java, R.string.tile_data_pack, R.drawable.ic_tile_data),
+        TileInfo("balance_check", BalanceTile::class.java, R.string.tile_balance_check, R.drawable.ic_tile_balance),
     )
 
     fun byId(id: String?): TileInfo? {

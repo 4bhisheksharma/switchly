@@ -36,4 +36,6 @@
     <string name="widget_volume_compact_description">Compact volume loudness badge</string>
     <string name="tile_reminders">Reminders</string>
     <string name="tile_notification_vault">Notification vault</string>
+    <string name="tile_data_pack">Data pack</string>
+    <string name="tile_balance_check">Balance</string>
 </resources>

@@ -33,6 +33,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Volume control: allows increasing, decreasing, and setting stream volume. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Balance tile: sends the operator's USSD balance code (e.g. *400#) in the background. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Phones without a SIM can still install Switchly. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application
         android:label="Switchly"
@@ -329,6 +333,33 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>
             </intent-filter>
         </service>
+
+        <!-- Data pack and Balance: not active tiles, so they read fresh values each time the panel opens. -->
+        <service
+            android:name=".tiles.DataPackTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_data"
+            android:label="@string/tile_data_pack"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.BalanceTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_balance"
+            android:label="@string/tile_balance_check"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".datapack.DataPackAlertReceiver"
+            android:exported="false" />
 
         <!-- App Screen Time Slots 1 to 4: reads fresh usage stats each time the panel opens. -->
         <service

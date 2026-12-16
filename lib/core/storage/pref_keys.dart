@@ -50,6 +50,12 @@ abstract final class PrefKeys {
   /// JSON: `{"enabled": bool, "retentionDays": int, "excludedPackages": [String]}`.
   static const notificationVaultConfig = 'notification_vault_config';
 
+  /// JSON: data pack; see lib/features/data_pack/data/data_pack_models.dart (`DataPackConfig`).
+  static const dataPackConfig = 'data_pack_config';
+
+  /// JSON: `{"ussdCode": String}`: the operator's balance code, e.g. `*400#`.
+  static const balanceCheckConfig = 'balance_check_config';
+
   /// bool: whether the one-time Play Closed Testing invitation prompt has been handled.
   static const closedTestingPromptHandled = 'closed_testing_prompt_handled';
 
