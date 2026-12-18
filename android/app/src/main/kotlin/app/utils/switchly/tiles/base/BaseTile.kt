@@ -24,6 +24,7 @@ import app.utils.switchly.MainActivity
 import app.utils.switchly.core.Permissions
 import app.utils.switchly.core.PrefKeys
 import app.utils.switchly.core.SharedConfig
+import app.utils.switchly.publicmode.PublicMode
 import app.utils.switchly.tiles.TileRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +89,7 @@ abstract class BaseTile : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (toggling) return
+        if (toggling || isHiddenByPublicMode()) return
         if (requiresSecureSettings && !Permissions.hasWriteSecureSettings(this)) {
             launchApp(LaunchRoutes.SETUP)
             return
@@ -186,6 +187,9 @@ abstract class BaseTile : TileService() {
     private fun dp(value: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics).toInt()
 
+    private fun isHiddenByPublicMode(): Boolean =
+        TileRegistry.all.any { it.service == javaClass && PublicMode.isTileHidden(this, it.id) }
+
     protected fun refresh() {
         // qsTile is null when the panel has already closed; it is redrawn on next open.
         val tile = qsTile ?: return
@@ -195,7 +199,11 @@ abstract class BaseTile : TileService() {
             tile.icon = Icon.createWithResource(this, it.icon)
             tile.label = getString(it.label)
         }
-        if (requiresSecureSettings && !Permissions.hasWriteSecureSettings(this)) {
+        if (isHiddenByPublicMode()) {
+            // Unavailable tiles can't be tapped, and no saved value is shown.
+            tile.state = Tile.STATE_UNAVAILABLE
+            tile.subtitle = "Public Mode"
+        } else if (requiresSecureSettings && !Permissions.hasWriteSecureSettings(this)) {
             tile.state = Tile.STATE_INACTIVE
             tile.subtitle = "Tap to set up"
         } else {

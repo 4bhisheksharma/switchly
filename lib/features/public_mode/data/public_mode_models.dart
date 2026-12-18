@@ -10,7 +10,7 @@ import '../../../core/storage/pref_keys.dart';
 class PublicModeConfig extends Equatable {
   const PublicModeConfig({
     this.timeoutMinutes = 10,
-    this.hiddenTiles = const ['payment_qr', 'quick_texts', 'wireless_debugging'],
+    this.hiddenTiles = defaultHiddenTiles,
     this.blockedPackages = const [],
     this.enableDnd = true,
     this.enableGrayscale = false,
@@ -22,7 +22,7 @@ class PublicModeConfig extends Equatable {
     return PublicModeConfig(
       timeoutMinutes: (json['timeoutMinutes'] as num?)?.toInt() ?? 10,
       hiddenTiles: (json['hiddenTiles'] as List?)?.map((e) => e.toString()).toList() ??
-          const ['payment_qr', 'quick_texts', 'wireless_debugging'],
+          defaultHiddenTiles,
       blockedPackages:
           (json['blockedPackages'] as List?)?.map((e) => e.toString()).toList() ?? const [],
       enableDnd: json['enableDnd'] as bool? ?? true,
@@ -33,6 +33,15 @@ class PublicModeConfig extends Equatable {
   }
 
   final int timeoutMinutes;
+  /// Keep in sync with `PublicMode.DEFAULT_HIDDEN_TILES` in Kotlin.
+  static const defaultHiddenTiles = [
+    'payment_qr',
+    'quick_texts',
+    'wireless_debugging',
+    'notification_vault',
+    'balance_check',
+  ];
+
   final List<String> hiddenTiles;
   final List<String> blockedPackages;
   final bool enableDnd;

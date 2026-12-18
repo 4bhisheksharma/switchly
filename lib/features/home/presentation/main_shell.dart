@@ -8,6 +8,7 @@ import '../../calendar/presentation/calendar_screen.dart';
 import '../../closed_testing/cubit/closed_testing_cubit.dart';
 import '../../closed_testing/presentation/closed_testing_dialog.dart';
 import '../../payment_qr/presentation/payment_qr_screen.dart';
+import '../../public_mode/presentation/widgets/public_mode_guard.dart';
 import '../../reminders/bloc/reminders_bloc.dart';
 import '../../reminders/presentation/reminders_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -88,7 +89,10 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
             HeroMode(enabled: _index == 1, child: const CalendarScreen()),
-            HeroMode(enabled: _index == 2, child: const PaymentQrScreen()),
+            HeroMode(
+              enabled: _index == 2,
+              child: const PublicModeGuard(tileId: 'payment_qr', child: PaymentQrScreen()),
+            ),
             HeroMode(enabled: _index == 3, child: const RemindersScreen()),
             HeroMode(enabled: _index == 4, child: const SettingsScreen()),
           ],

@@ -6,6 +6,7 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import app.utils.switchly.publicmode.PublicMode
 
 /**
  * Full-screen payment QR at maximum brightness, opened by the Payment QR tile.
@@ -21,6 +22,7 @@ class PaymentQrActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (PublicMode.finishIfHidden(this, "payment_qr")) return
         val qrs = PaymentQrs.all(this)
         if (qrs.isEmpty()) {
             finish()

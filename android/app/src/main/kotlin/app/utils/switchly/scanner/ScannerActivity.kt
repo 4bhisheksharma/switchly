@@ -49,6 +49,7 @@ import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import app.utils.switchly.publicmode.PublicMode
 
 /**
  * Full-screen QR scanner opened by the Scan QR tile. Decodes on the device with ZXing; nothing
@@ -85,6 +86,7 @@ class ScannerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         analysisExecutor = Executors.newSingleThreadExecutor()
+        if (PublicMode.finishIfHidden(this, "qr_scanner")) return
         buildLayout()
         setContentView(root)
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {

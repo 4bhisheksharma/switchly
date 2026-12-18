@@ -10,7 +10,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%2010%2B%20(API%2029%2B)-34D399.svg)](android/app/build.gradle.kts)
 [![Release](https://img.shields.io/github/v/release/4bhisheksharma/switchly?color=7B83FF)](https://github.com/4bhisheksharma/switchly/releases/latest)
 
-[Watch Promo Video](assets/promo/switchly-promo.mp4) · [Screenshots](#screenshots) · [Features](#features) · [Installation](#installation) · [Permissions](#permissions--privacy) · [Build](#building-from-source)
+[Promo](#promo-video) · [Screenshots](#screenshots) · [Features](#features) · [Installation](#installation) · [Permissions](#permissions--privacy) · [Build](#building-from-source)
 
 </div>
 
@@ -20,11 +20,9 @@
 
 <div align="center">
 
-<a href="assets/promo/switchly-promo.mp4">
-  <img src="docs/play_store_assets/feature_graphic.png" alt="Switchly — Watch the 25-second Promo Video" width="100%" />
-</a>
+<img src="assets/promo/switchly-promo.gif" alt="Switchly promo: Nepali Patro, Payment QR, Quick Texts, Private DNS and Volume tiles in Quick Settings" width="360" />
 
-**[Watch Promo Video (25s · 1080×1920 MP4)](assets/promo/switchly-promo.mp4)**
+[Download the full video with sound (25s, 11 MB MP4)](https://github.com/4bhisheksharma/switchly/raw/main/assets/promo/switchly-promo.mp4)
 
 *See how Switchly cuts down everyday taps with Quick Settings tiles for Nepali Patro, full-screen Payment QR, Quick Texts, Private DNS, Volume controls, and more.*
 

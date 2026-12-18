@@ -59,5 +59,10 @@ class DataPackRepository {
   Future<BalanceResult> checkBalance([String? code]) async =>
       BalanceResult.fromMap(await _channel.checkBalance(code));
 
+  Future<bool> notificationsAllowed() async =>
+      (await _channel.getReminderPermissions()).notificationsAllowed;
+
+  Future<bool> requestNotificationPermission() => _channel.requestNotificationPermission();
+
   Future<bool> requestCallPermission() => _channel.requestCallPermission();
 }

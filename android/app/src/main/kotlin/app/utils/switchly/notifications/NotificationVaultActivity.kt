@@ -19,6 +19,7 @@ import android.widget.Toast
 import app.utils.switchly.LaunchRoutes
 import app.utils.switchly.MainActivity
 import app.utils.switchly.R
+import app.utils.switchly.publicmode.PublicMode
 
 /**
  * Fast dialog activity opened from the Notification Vault Quick Settings tile.
@@ -29,6 +30,7 @@ class NotificationVaultActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (PublicMode.finishIfHidden(this, "notification_vault")) return
         // Protect private dismissed notifications/OTPs behind device unlock.
         setShowWhenLocked(false)
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -17,7 +19,9 @@ class DataPackState extends Equatable {
     this.savedBalanceCode,
     this.carrier = const CarrierInfo(),
     this.lastBalance,
+    this.lastGoodBalance,
     this.checkingBalance = false,
+    this.notificationsAllowed = true,
   });
 
   final bool loading;
@@ -38,7 +42,13 @@ class DataPackState extends Equatable {
   final String? savedBalanceCode;
   final CarrierInfo carrier;
   final BalanceResult? lastBalance;
+
+  /// The latest successful check; still shown when a later one fails.
+  final BalanceResult? lastGoodBalance;
   final bool checkingBalance;
+
+  /// Without this, Android drops the low data alerts silently.
+  final bool notificationsAllowed;
 
   bool get hasPack => config != null;
   bool get canCheckBalance => hasCallPermission && isValidUssdCode(balanceCode);
@@ -55,7 +65,9 @@ class DataPackState extends Equatable {
     String? Function()? savedBalanceCode,
     CarrierInfo? carrier,
     BalanceResult? Function()? lastBalance,
+    BalanceResult? Function()? lastGoodBalance,
     bool? checkingBalance,
+    bool? notificationsAllowed,
   }) {
     return DataPackState(
       loading: loading ?? this.loading,
@@ -69,7 +81,9 @@ class DataPackState extends Equatable {
       savedBalanceCode: savedBalanceCode != null ? savedBalanceCode() : this.savedBalanceCode,
       carrier: carrier ?? this.carrier,
       lastBalance: lastBalance != null ? lastBalance() : this.lastBalance,
+      lastGoodBalance: lastGoodBalance != null ? lastGoodBalance() : this.lastGoodBalance,
       checkingBalance: checkingBalance ?? this.checkingBalance,
+      notificationsAllowed: notificationsAllowed ?? this.notificationsAllowed,
     );
   }
 
@@ -86,7 +100,9 @@ class DataPackState extends Equatable {
         savedBalanceCode,
         carrier,
         lastBalance,
+        lastGoodBalance,
         checkingBalance,
+        notificationsAllowed,
       ];
 }
 
@@ -99,6 +115,16 @@ class DataPackCubit extends Cubit<DataPackState> {
   final DataPackRepository _repository;
   final int Function() _clock;
 
+  /// A check started from this screen is waiting for its reply.
+  bool _checking = false;
+  Timer? _recheck;
+
+  @override
+  Future<void> close() {
+    _recheck?.cancel();
+    return super.close();
+  }
+
   /// Reads everything. Safe to call on every resume (permissions change outside the app).
   Future<void> load() async {
     try {
@@ -107,6 +133,7 @@ class DataPackCubit extends Cubit<DataPackState> {
       final apps = (snap.hasUsageAccess && config != null) ? await _repository.appUsage() : const <AppDataUsage>[];
       final balance = await _repository.balanceSnapshot();
       final saved = await _repository.loadSavedBalanceCode();
+      final notifications = await _repository.notificationsAllowed();
       if (isClosed) return;
       emit(state.copyWith(
         loading: false,
@@ -120,8 +147,13 @@ class DataPackCubit extends Cubit<DataPackState> {
         savedBalanceCode: () => saved,
         carrier: balance.carrier,
         lastBalance: () => balance.last,
-        checkingBalance: balance.checking || state.checkingBalance,
+        lastGoodBalance: () => balance.lastGood,
+        checkingBalance: balance.checking || _checking,
+        notificationsAllowed: notifications,
       ));
+      // A check started from the tile reports to the tile, not here, so look again shortly.
+      _recheck?.cancel();
+      if (balance.checking && !_checking) _recheck = Timer(const Duration(seconds: 2), load);
     } catch (_) {
       if (!isClosed) emit(state.copyWith(loading: false));
     }
@@ -163,6 +195,12 @@ class DataPackCubit extends Cubit<DataPackState> {
     await savePack(config.copyWith(alertsEnabled: enabled, alertPercent: percent));
   }
 
+  Future<bool> requestNotifications() async {
+    final granted = await _repository.requestNotificationPermission();
+    if (!isClosed) emit(state.copyWith(notificationsAllowed: granted));
+    return granted;
+  }
+
   Future<void> openUsageAccess() => _repository.openUsageAccessSettings();
 
   /// Returns false when the code isn't a valid USSD code.
@@ -185,6 +223,7 @@ class DataPackCubit extends Cubit<DataPackState> {
       final granted = await requestCallPermission();
       if (!granted) return null;
     }
+    _checking = true;
     emit(state.copyWith(checkingBalance: true));
     BalanceResult result;
     try {
@@ -196,8 +235,13 @@ class DataPackCubit extends Cubit<DataPackState> {
         error: "Couldn't check the balance. Try again.",
       );
     }
+    _checking = false;
     if (isClosed) return result;
-    emit(state.copyWith(checkingBalance: false, lastBalance: () => result));
+    emit(state.copyWith(
+      checkingBalance: false,
+      lastBalance: () => result,
+      lastGoodBalance: result.ok ? () => result : null,
+    ));
     return result;
   }
 

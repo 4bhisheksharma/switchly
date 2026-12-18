@@ -1,5 +1,6 @@
 package app.utils.switchly.publicmode
 
+import android.app.Activity
 import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.content.ComponentName
@@ -11,6 +12,7 @@ import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import android.util.Log
+import android.widget.Toast
 import java.util.Locale
 import app.utils.switchly.core.PrefKeys
 import app.utils.switchly.core.SharedConfig
@@ -24,7 +26,7 @@ import org.json.JSONObject
 
 data class PublicModeConfig(
     val timeoutMinutes: Int = 10,
-    val hiddenTiles: List<String> = listOf("payment_qr", "quick_texts", "wireless_debugging"),
+    val hiddenTiles: List<String> = PublicMode.DEFAULT_HIDDEN_TILES,
     val blockedPackages: List<String> = emptyList(),
     val enableDnd: Boolean = true,
     val enableGrayscale: Boolean = false,
@@ -37,8 +39,28 @@ object PublicMode {
     private const val ENDS_AT_KEY = "public_mode_ends_at"
     private const val SNAPSHOT_KEY = "public_mode_snapshot"
 
+    /** Hidden unless the user chose otherwise. Keep in sync with public_mode_models.dart. */
+    val DEFAULT_HIDDEN_TILES = listOf(
+        "payment_qr", "quick_texts", "wireless_debugging", "notification_vault", "balance_check",
+    )
+
     fun isActive(context: Context): Boolean =
         SharedConfig.nativeState(context).getBoolean(ACTIVE_KEY, false)
+
+    /** Whether the tile [id], and any screen it opens, is off limits right now. */
+    fun isTileHidden(context: Context, id: String): Boolean =
+        isActive(context) && id in config(context).hiddenTiles
+
+    /**
+     * For pop-up screens that widgets can open directly: closes [activity] and returns true
+     * when Public Mode hides the tile it belongs to.
+     */
+    fun finishIfHidden(activity: Activity, id: String): Boolean {
+        if (!isTileHidden(activity, id)) return false
+        Toast.makeText(activity, "Hidden while Public Mode is on", Toast.LENGTH_SHORT).show()
+        activity.finish()
+        return true
+    }
 
     fun endsAt(context: Context): Long =
         SharedConfig.nativeState(context).getLong(ENDS_AT_KEY, 0L)
@@ -54,7 +76,7 @@ object PublicMode {
                     hiddenList.add(hiddenArray.getString(i))
                 }
             } else {
-                hiddenList.addAll(listOf("payment_qr", "quick_texts", "wireless_debugging"))
+                hiddenList.addAll(DEFAULT_HIDDEN_TILES)
             }
 
             val blockedArray = json.optJSONArray("blockedPackages")

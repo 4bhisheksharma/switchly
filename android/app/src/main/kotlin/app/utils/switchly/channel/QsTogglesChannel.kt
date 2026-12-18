@@ -643,6 +643,7 @@ class QsTogglesChannel(
                     "checking" to DataPack.isChecking,
                     "carrier" to DataPack.carrierInfo(activity),
                     "last" to DataPack.lastBalance(activity)?.toMap(),
+                    "lastGood" to DataPack.lastGoodBalance(activity)?.toMap(),
                 )
             }
             "checkBalance" -> DataPack.checkBalance(activity, call.argument<String>("code")) {

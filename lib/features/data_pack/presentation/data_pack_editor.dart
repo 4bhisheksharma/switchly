@@ -106,10 +106,12 @@ class _DataPackEditorState extends State<DataPackEditor> {
 
   Future<void> _pickStart() async {
     final now = widget.now();
+    // An auto-renewing pack can have started long ago; the picker needs its date in range.
+    final yearAgo = now.subtract(const Duration(days: 366));
     final date = await showDatePicker(
       context: context,
       initialDate: _started.isAfter(now) ? now : _started,
-      firstDate: now.subtract(const Duration(days: 366)),
+      firstDate: _started.isBefore(yearAgo) ? _started : yearAgo,
       lastDate: now,
       helpText: 'When did the pack start?',
     );
@@ -119,8 +121,8 @@ class _DataPackEditorState extends State<DataPackEditor> {
       initialTime: TimeOfDay.fromDateTime(_started),
       helpText: 'Start time',
     );
-    if (!mounted) return;
-    var picked = DateTime(date.year, date.month, date.day, time?.hour ?? 0, time?.minute ?? 0);
+    if (time == null || !mounted) return;
+    var picked = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     if (picked.isAfter(now)) picked = now;
     setState(() => _started = picked);
   }

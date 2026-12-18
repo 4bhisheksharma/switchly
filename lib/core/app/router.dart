@@ -17,6 +17,7 @@ import '../../features/profiles/presentation/profile_editor_screen.dart';
 import '../../features/profiles/presentation/profiles_screen.dart';
 import '../../features/quick_texts/presentation/quick_texts_screen.dart';
 import '../../features/public_mode/presentation/public_mode_screen.dart';
+import '../../features/public_mode/presentation/widgets/public_mode_guard.dart';
 import '../../features/reminders/presentation/reminders_screen.dart';
 import '../../features/screen_time/presentation/screen_time_screen.dart';
 
@@ -71,17 +72,18 @@ abstract final class AppRouter {
       dns => const DnsScreen(),
       animation => const AnimationScreen(),
       screenshot => const ScreenshotScreen(),
-      quickTexts => const QuickTextsScreen(),
-      profiles => const ProfilesScreen(),
+      quickTexts => const PublicModeGuard(tileId: 'quick_texts', child: QuickTextsScreen()),
+      profiles => const PublicModeGuard(tileId: 'profiles', child: ProfilesScreen()),
       calendar => const CalendarScreen(),
-      paymentQr => const PaymentQrScreen(),
+      paymentQr => const PublicModeGuard(tileId: 'payment_qr', child: PaymentQrScreen()),
       fontSize => const FontSizeScreen(),
       caffeine => const CaffeineScreen(),
       appScreenTime => const AppScreenTimeScreen(),
       publicMode => const PublicModeScreen(),
       volume => const VolumeScreen(),
       reminders => const RemindersScreen(),
-      notificationVault => const NotificationVaultScreen(),
+      notificationVault =>
+        const PublicModeGuard(tileId: 'notification_vault', child: NotificationVaultScreen()),
       dataPack => const DataPackScreen(),
       profileEditor => ProfileEditorScreen(editing: settings.arguments as Profile?),
       _ => null,

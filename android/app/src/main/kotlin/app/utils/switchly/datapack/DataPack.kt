@@ -42,6 +42,7 @@ data class BalanceResult(
 object DataPack {
     private const val TAG = "DataPack"
     private const val KEY_LAST_BALANCE = "balance_last_result"
+    private const val KEY_LAST_GOOD_BALANCE = "balance_last_good_result"
     private const val USSD_TIMEOUT_MS = 30_000L
 
     private val checking = AtomicBoolean(false)
@@ -121,8 +122,15 @@ object DataPack {
         )
     }
 
-    fun lastBalance(context: Context): BalanceResult? {
-        val raw = SharedConfig.nativeState(context).getString(KEY_LAST_BALANCE, null) ?: return null
+    /** The most recent check, which may have failed. */
+    fun lastBalance(context: Context): BalanceResult? = readBalance(context, KEY_LAST_BALANCE)
+
+    /** The most recent successful check, still worth showing after a later one fails. */
+    fun lastGoodBalance(context: Context): BalanceResult? =
+        readBalance(context, KEY_LAST_GOOD_BALANCE) ?: lastBalance(context)?.takeIf { it.ok }
+
+    private fun readBalance(context: Context, key: String): BalanceResult? {
+        val raw = SharedConfig.nativeState(context).getString(key, null) ?: return null
         return try {
             val o = JSONObject(raw)
             val text = o.optString("raw", "")
@@ -144,7 +152,10 @@ object DataPack {
             .put("raw", result.raw)
             .put("checkedAt", result.checkedAt)
             .put("error", result.error ?: JSONObject.NULL)
-        SharedConfig.nativeState(context).edit().putString(KEY_LAST_BALANCE, o.toString()).apply()
+        SharedConfig.nativeState(context).edit().apply {
+            putString(KEY_LAST_BALANCE, o.toString())
+            if (result.ok) putString(KEY_LAST_GOOD_BALANCE, o.toString())
+        }.apply()
     }
 
     /**

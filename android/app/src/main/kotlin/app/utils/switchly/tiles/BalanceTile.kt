@@ -34,7 +34,10 @@ class BalanceTile : BaseTile() {
         tile.state = Tile.STATE_INACTIVE
         when {
             last == null -> tile.subtitle = "Tap to check"
-            !last.ok -> tile.subtitle = "Failed · tap to retry"
+            !last.ok -> {
+                DataPack.lastGoodBalance(this)?.parsed?.summary?.let { tile.label = it }
+                tile.subtitle = "Failed · tap to retry"
+            }
             else -> {
                 last.parsed.summary?.let { tile.label = it }
                 val now = System.currentTimeMillis()

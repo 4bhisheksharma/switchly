@@ -353,6 +353,7 @@ class BalanceSnapshot {
     this.checking = false,
     this.carrier = const CarrierInfo(),
     this.last,
+    this.lastGood,
   });
 
   final bool hasCallPermission;
@@ -361,14 +362,19 @@ class BalanceSnapshot {
   final CarrierInfo carrier;
   final BalanceResult? last;
 
+  /// The latest successful check; still shown when a later one fails.
+  final BalanceResult? lastGood;
+
   factory BalanceSnapshot.fromMap(Map<Object?, Object?> m) {
     final last = m['last'];
+    final good = m['lastGood'];
     return BalanceSnapshot(
       hasCallPermission: (m['hasCallPermission'] as bool?) ?? false,
       code: m['code'] as String?,
       checking: (m['checking'] as bool?) ?? false,
       carrier: CarrierInfo.fromMap(m['carrier'] as Map<Object?, Object?>?),
       last: last is Map ? BalanceResult.fromMap(last) : null,
+      lastGood: good is Map ? BalanceResult.fromMap(good) : null,
     );
   }
 }

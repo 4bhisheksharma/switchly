@@ -292,7 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               const _PrivateDnsTileRow(),
               const _DataPackTileRow(),
-              const _BalanceTileRow(),
+              if (!hiddenTiles.contains('balance_check')) const _BalanceTileRow(),
               if (!hiddenTiles.contains('wireless_debugging')) const _WirelessDebuggingTileRow(),
             ],
           ),
@@ -367,6 +367,8 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Widget> _filterTiles(String query, BuildContext context, bool canAddTiles) {
     final list = <Widget>[];
 
+    final publicMode = context.watch<PublicModeBloc>().state;
+    bool hidden(String id) => publicMode.active && publicMode.config.hiddenTiles.contains(id);
     bool matches(String name, String desc) =>
         name.toLowerCase().contains(query) || desc.toLowerCase().contains(query);
 
@@ -376,13 +378,16 @@ class _HomeScreenState extends State<HomeScreen> {
     if (matches('data pack mobile data usage', 'ncell ntc nepal telecom internet mb gb remaining expiry')) {
       list.add(const _DataPackTileRow());
     }
-    if (matches('balance check ussd', 'ncell ntc nepal telecom recharge sim credit *400# *101#')) {
+    if (!hidden('balance_check') &&
+        matches('balance check ussd', 'ncell ntc nepal telecom recharge sim credit *400# *101#')) {
       list.add(const _BalanceTileRow());
     }
-    if (matches('screenshot', 'take screen capture snapshot record display')) {
+    if (!hidden('screenshot') &&
+        matches('screenshot', 'take screen capture snapshot record display')) {
       list.add(const _ScreenshotTileRow());
     }
-    if (matches('wireless debugging', 'adb wifi port developer')) {
+    if (!hidden('wireless_debugging') &&
+        matches('wireless debugging', 'adb wifi port developer')) {
       list.add(const _WirelessDebuggingTileRow());
     }
     if (matches('grayscale', 'black and white monochrome display color')) {
@@ -407,15 +412,18 @@ class _HomeScreenState extends State<HomeScreen> {
         'push notification date time reminder schedule repeat')) {
       list.add(_RemindersTileRow(onTap: widget.onOpenRemindersTab));
     }
-    if (matches('notification vault history dismissed otp sms alerts recover',
+    if (!hidden('notification_vault') &&
+        matches('notification vault history dismissed otp sms alerts recover',
         'offline history of dismissed notifications otps cleared swiped')) {
       list.add(const _NotificationVaultTileRow());
     }
-    if (matches('volume slider loudness sound audio ring media mute silent',
+    if (!hidden('volume') &&
+        matches('volume slider loudness sound audio ring media mute silent',
         'volume slider control loudness media ringtone notification alarm sound audio levels')) {
       list.add(const _VolumeTileRow());
     }
-    if (matches('scan qr', 'camera scanner barcode offline')) {
+    if (!hidden('qr_scanner') &&
+        matches('scan qr', 'camera scanner barcode offline')) {
       list.add(_TileRow(
         tile: qrScannerTile,
         status: 'Scan any code · Offline',
@@ -429,7 +437,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ));
     }
-    if (matches('payment qr', 'esewa khalti fonepay wallet lock screen')) {
+    if (!hidden('payment_qr') &&
+        matches('payment qr', 'esewa khalti fonepay wallet lock screen')) {
       list.add(_TileRow(
         tile: paymentQrTile,
         status: _countLabel(context.select((PaymentQrBloc b) => b.state.qrs.length), 'QR code'),
@@ -438,7 +447,8 @@ class _HomeScreenState extends State<HomeScreen> {
         trailing: const Icon(Symbols.chevron_right_rounded, size: 20),
       ));
     }
-    if (matches('quick texts', 'clipboard snippets paste copy text')) {
+    if (!hidden('quick_texts') &&
+        matches('quick texts', 'clipboard snippets paste copy text')) {
       list.add(_TileRow(
         tile: quickTextsTile,
         status: _countLabel(context.select((QuickTextsBloc b) => b.state.texts.length), 'text'),
@@ -447,7 +457,8 @@ class _HomeScreenState extends State<HomeScreen> {
         trailing: const Icon(Symbols.chevron_right_rounded, size: 20),
       ));
     }
-    if (matches('profiles', 'preset focus bundle toggle apply')) {
+    if (!hidden('profiles') &&
+        matches('profiles', 'preset focus bundle toggle apply')) {
       list.add(const _ProfilesTileRow());
     }
     if (matches('screen time app usage timer', 'screen time track app usage digital wellbeing')) {

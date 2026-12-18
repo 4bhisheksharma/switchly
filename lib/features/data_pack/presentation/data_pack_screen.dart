@@ -9,6 +9,7 @@ import '../../../core/widgets/hero_status_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/select_chip.dart';
 import '../../../core/widgets/tile_icon.dart';
+import '../../public_mode/presentation/widgets/public_mode_guard.dart';
 import '../../setup/presentation/add_tiles.dart';
 import '../bloc/data_pack_cubit.dart';
 import '../data/data_pack_models.dart';
@@ -62,14 +63,16 @@ class _DataPackScreenState extends State<DataPackScreen> {
                     const SizedBox(height: 8),
                     _CorrectionCard(state: state),
                   ],
-                  const SectionHeader(
-                    'Balance check',
-                    subtitle: 'Sends your operator\'s balance code in the background and shows the reply.',
-                  ),
-                  _BalanceCard(state: state),
+                  if (!isHiddenByPublicMode(context, 'balance_check')) ...[
+                    const SectionHeader(
+                      'Balance check',
+                      subtitle: 'Sends your operator\'s balance code in the background and shows the reply.',
+                    ),
+                    _BalanceCard(state: state),
+                  ],
                   if (state.hasPack) ...[
                     const SectionHeader('Alerts', subtitle: 'A notification when data runs low, runs out, or expires within a day.'),
-                    _AlertsCard(config: state.config!),
+                    _AlertsCard(config: state.config!, notificationsAllowed: state.notificationsAllowed),
                   ],
                   if (state.hasPack && state.hasUsageAccess) ...[
                     const SectionHeader('Used by', subtitle: 'Mobile data per app since this pack started.'),
@@ -145,8 +148,16 @@ class _PackHero extends StatelessWidget {
             : FilledButton.icon(
                 key: const Key('setup-pack'),
                 onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
                   final config = await showDataPackEditor(context);
-                  if (config != null) await cubit.savePack(config);
+                  if (config == null) return;
+                  await cubit.savePack(config);
+                  // Alerts are on by default, and Android 13+ drops them without permission.
+                  if (cubit.state.notificationsAllowed) return;
+                  messenger.showSnackBar(SnackBar(
+                    content: const Text('Allow notifications to get low data alerts.'),
+                    action: SnackBarAction(label: 'Allow', onPressed: cubit.requestNotifications),
+                  ));
                 },
                 icon: const Icon(Symbols.add_rounded, size: 20),
                 label: const Text('Set up pack'),
@@ -182,10 +193,13 @@ class _PackHero extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: status.fractionUsed,
-              minHeight: 8,
-              color: status.percentUsed >= config.alertPercent ? Theme.of(context).colorScheme.error : null,
+            // The text below says the same; on its own this reads as a stray number in TalkBack.
+            child: ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: status.fractionUsed,
+                minHeight: 8,
+                color: status.percentUsed >= config.alertPercent ? Theme.of(context).colorScheme.error : null,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -306,13 +320,18 @@ class _CorrectionCard extends StatelessWidget {
 
   Future<void> _showCorrectionDialog(BuildContext context) async {
     final cubit = context.read<DataPackCubit>();
-    final bytes = await showDialog<int>(context: context, builder: (_) => const _RemainingDialog());
+    final bytes = await showDialog<int>(
+      context: context,
+      builder: (_) => _RemainingDialog(totalBytes: state.config!.totalBytes),
+    );
     if (bytes != null) await cubit.correctRemaining(bytes);
   }
 }
 
 class _RemainingDialog extends StatefulWidget {
-  const _RemainingDialog();
+  const _RemainingDialog({required this.totalBytes});
+
+  final int totalBytes;
 
   @override
   State<_RemainingDialog> createState() => _RemainingDialogState();
@@ -336,7 +355,12 @@ class _RemainingDialogState extends State<_RemainingDialog> {
       setState(() => _error = 'Enter a number, e.g. 750');
       return;
     }
-    Navigator.pop(context, (value * (_gb ? kGB : kMB)).round());
+    final bytes = (value * (_gb ? kGB : kMB)).round();
+    if (bytes > widget.totalBytes) {
+      setState(() => _error = 'Your pack is only ${formatDataBytes(widget.totalBytes)}');
+      return;
+    }
+    Navigator.pop(context, bytes);
   }
 
   @override
@@ -393,6 +417,8 @@ class _BalanceCard extends StatelessWidget {
     final cubit = context.read<DataPackCubit>();
     final carrier = state.carrier;
     final last = state.lastBalance;
+    final good = state.lastGoodBalance;
+    final hasCode = isValidUssdCode(state.balanceCode);
 
     if (!carrier.hasTelephony) {
       return const Card(
@@ -424,10 +450,12 @@ class _BalanceCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        last?.ok == true ? (last!.summary ?? 'Reply received') : 'Balance',
+                        good != null ? (good.summary ?? 'Reply received') : 'Balance',
                         style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(simText, style: theme.textTheme.bodySmall),
+                      if (good != null && last?.ok == false)
+                        Text('As of ${_when(context, good.checkedAt)}', style: theme.textTheme.bodySmall),
                     ],
                   ),
                 ),
@@ -442,10 +470,10 @@ class _BalanceCard extends StatelessWidget {
               const SizedBox(height: 12),
               _BalanceReply(result: last),
             ],
-            if (!isValidUssdCode(state.balanceCode)) ...[
+            if (!hasCode) ...[
               const SizedBox(height: 12),
               Text(
-                'Switchly doesn\'t know your operator\'s balance code. Add it with the edit button '
+                'Switchly doesn\'t know your operator\'s balance code. Add it once and the tile does the rest '
                 '(for example *400# for Nepal Telecom or *101# for Ncell).',
                 style: theme.textTheme.bodySmall,
               ),
@@ -455,23 +483,38 @@ class _BalanceCard extends StatelessWidget {
               spacing: 10,
               runSpacing: 10,
               children: [
-                FilledButton.icon(
-                  key: const Key('check-balance'),
-                  onPressed: state.checkingBalance || !isValidUssdCode(state.balanceCode)
-                      ? null
-                      : () async {
-                          HapticFeedback.selectionClick();
-                          await cubit.checkBalance();
-                        },
-                  icon: state.checkingBalance
-                      ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Symbols.refresh_rounded, size: 20),
-                  label: Text(state.checkingBalance
-                      ? 'Checking…'
-                      : state.hasCallPermission
-                          ? 'Check now'
-                          : 'Allow & check'),
-                ),
+                if (!hasCode)
+                  FilledButton.icon(
+                    key: const Key('add-code'),
+                    onPressed: () => _editCode(context),
+                    icon: const Icon(Symbols.add_rounded, size: 20),
+                    label: const Text('Add balance code'),
+                  )
+                else
+                  FilledButton.icon(
+                    key: const Key('check-balance'),
+                    onPressed: state.checkingBalance
+                        ? null
+                        : () async {
+                            HapticFeedback.selectionClick();
+                            final messenger = ScaffoldMessenger.of(context);
+                            await cubit.checkBalance();
+                            if (cubit.state.hasCallPermission) return;
+                            messenger
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(const SnackBar(
+                                content: Text('Balance check needs the Phone permission to send the code.'),
+                              ));
+                          },
+                    icon: state.checkingBalance
+                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Symbols.refresh_rounded, size: 20),
+                    label: Text(state.checkingBalance
+                        ? 'Checking…'
+                        : state.hasCallPermission
+                            ? 'Check now'
+                            : 'Allow & check'),
+                  ),
                 if (last?.dataBytes != null && state.hasPack)
                   OutlinedButton(
                     onPressed: () => cubit.applyBalanceDataToPack(),
@@ -480,7 +523,7 @@ class _BalanceCard extends StatelessWidget {
                 if (canRequestAddTile(context)) const AddTileButton(balanceCheckTile),
               ],
             ),
-            if (!state.hasCallPermission) ...[
+            if (hasCode && !state.hasCallPermission) ...[
               const SizedBox(height: 8),
               Text(
                 'Android asks for the Phone permission because USSD codes are sent like a call. '
@@ -508,6 +551,11 @@ class _BalanceCard extends StatelessWidget {
   }
 }
 
+String _when(BuildContext context, DateTime time) {
+  final loc = MaterialLocalizations.of(context);
+  return '${loc.formatShortDate(time)}, ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(time))}';
+}
+
 class _BalanceReply extends StatelessWidget {
   const _BalanceReply({required this.result});
 
@@ -517,8 +565,6 @@ class _BalanceReply extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final loc = MaterialLocalizations.of(context);
-    final when = '${loc.formatShortDate(result.checkedAt)}, ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(result.checkedAt))}';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -538,7 +584,7 @@ class _BalanceReply extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             [
-              when,
+              _when(context, result.checkedAt),
               if (result.validity != null) 'Valid till ${result.validity}',
             ].join(' · '),
             style: theme.textTheme.bodySmall?.copyWith(
@@ -619,9 +665,10 @@ class _CodeDialogState extends State<_CodeDialog> {
 }
 
 class _AlertsCard extends StatelessWidget {
-  const _AlertsCard({required this.config});
+  const _AlertsCard({required this.config, required this.notificationsAllowed});
 
   final DataPackConfig config;
+  final bool notificationsAllowed;
 
   @override
   Widget build(BuildContext context) {
@@ -635,11 +682,19 @@ class _AlertsCard extends StatelessWidget {
             title: const Text('Low data alerts'),
             subtitle: Text('Warn at ${config.alertPercent}% used'),
             value: config.alertsEnabled,
-            onChanged: (v) {
+            onChanged: (v) async {
               HapticFeedback.selectionClick();
-              cubit.setAlerts(enabled: v);
+              await cubit.setAlerts(enabled: v);
+              if (v && !notificationsAllowed) await cubit.requestNotifications();
             },
           ),
+          if (config.alertsEnabled && !notificationsAllowed)
+            ListTile(
+              leading: Icon(Symbols.notifications_off_rounded, color: Theme.of(context).colorScheme.error),
+              title: const Text('Notifications are off'),
+              subtitle: const Text('Alerts can\'t appear until you allow them.'),
+              trailing: TextButton(onPressed: cubit.requestNotifications, child: const Text('Allow')),
+            ),
           if (config.alertsEnabled)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -696,7 +751,7 @@ class _AppsCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(value: app.bytes / max, minHeight: 4),
+                  child: ExcludeSemantics(child: LinearProgressIndicator(value: app.bytes / max, minHeight: 4)),
                 ),
               ),
               trailing: Text(formatDataBytes(app.bytes)),

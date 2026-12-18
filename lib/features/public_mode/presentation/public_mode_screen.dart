@@ -44,6 +44,16 @@ class _PublicModeScreenState extends State<PublicModeScreen> {
       desc: 'Hide sensitive clipboard snippets',
       icon: Symbols.content_paste_rounded,
     ),
+    'notification_vault': (
+      label: 'Notification vault',
+      desc: 'Hide saved notifications and OTPs',
+      icon: Symbols.history_rounded,
+    ),
+    'balance_check': (
+      label: 'Balance',
+      desc: 'Hide your SIM balance and block balance checks',
+      icon: Symbols.account_balance_wallet_rounded,
+    ),
     'wireless_debugging': (
       label: 'Wireless Debugging',
       desc: 'Hide developer ADB controls',
@@ -347,8 +357,8 @@ class _PublicModeScreenState extends State<PublicModeScreen> {
 
           // 3. Hide from Switchly Home Surface
           const SectionHeader(
-            'Hide from Switchly Home',
-            subtitle: 'These items disappear from Switchly’s home dashboard while Public Mode is on.',
+            'Hide sensitive tools',
+            subtitle: 'Their tiles, widgets and screens stop opening while Public Mode is on.',
           ),
           Card(
             elevation: 0,
