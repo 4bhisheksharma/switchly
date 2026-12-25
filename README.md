@@ -12,6 +12,8 @@
 
 [Promo](#promo-video) · [Screenshots](#screenshots) · [Features](#features) · [Installation](#installation) · [Permissions](#permissions--privacy) · [Build](#building-from-source)
 
+<img src="docs/play_store_assets/feature_graphic.png" alt="A keyboard of Switchly tools around a wide red key that reads: Every switch your phone forgot." width="100%" />
+
 </div>
 
 ---
@@ -20,11 +22,11 @@
 
 <div align="center">
 
-<img src="assets/promo/switchly-promo.gif" alt="Switchly promo: Nepali Patro, Payment QR, Quick Texts, Private DNS and Volume tiles in Quick Settings" width="360" />
+<img src="assets/promo/switchly-promo.gif" alt="Highlights from the Switchly promo reel: Payment QR, Nepali Date, Notification Vault, Public Mode and all 23 tiles" width="320" />
 
-[Download the full video with sound (25s, 11 MB MP4)](https://github.com/4bhisheksharma/switchly/raw/main/assets/promo/switchly-promo.mp4)
+[Download the full reel with sound (27s, 22 MB MP4)](https://github.com/4bhisheksharma/switchly/raw/main/assets/promo/switchly-reel.mp4)
 
-*See how Switchly cuts down everyday taps with Quick Settings tiles for Nepali Patro, full-screen Payment QR, Quick Texts, Private DNS, Volume controls, and more.*
+*Payment QR, Data Pack, Nepali Date, Notification Vault, Public Mode and the rest of Switchly's tiles, shown as the switches they are. The clicks you hear are the app's own sound effects.*
 
 </div>
 
@@ -32,13 +34,29 @@
 
 ## Screenshots
 
-| Home | Quick Settings | Payment QR | Notification Vault |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/play_store_assets/screenshot_1_home.png" alt="Home screen" width="200" /> | <img src="docs/play_store_assets/screenshot_2_quick_settings.png" alt="Quick Settings tiles" width="200" /> | <img src="docs/play_store_assets/screenshot_3_payment_qr.png" alt="Payment QR" width="200" /> | <img src="docs/play_store_assets/screenshot_4_notification_vault.png" alt="Notification Vault" width="200" /> |
+<p align="center">
+<img src="docs/play_store_assets/screenshot_1_home.jpg" alt="Switchly home screen among keyboard keys and a red rocker switch. Headline: Every switch your phone forgot." width="24%"
+/><img src="docs/play_store_assets/screenshot_2_quick_settings.jpg" alt="Switchly tiles lifting off the Quick Settings panel. Headline: Swipe down. Tap. Done." width="24%"
+/><img src="docs/play_store_assets/screenshot_3_payment_qr.jpg" alt="Payment QR full screen beside a tea shop bill. Headline: Show your QR in one tap." width="24%"
+/><img src="docs/play_store_assets/screenshot_4_data_pack.jpg" alt="Data pack screen behind a large gauge reading 6.4 GB. Headline: Know what's left. Before it runs out." width="24%"
+/>
+<br />
+<img src="docs/play_store_assets/screenshot_5_nepali_date.jpg" alt="Nepali date screen and a tear-off calendar showing 12 Poush 2083. Headline in Nepali: What is the date today?" width="24%"
+/><img src="docs/play_store_assets/screenshot_6_notification_vault.jpg" alt="Dismissed alerts kept in a drawer beside Notification Vault. Headline: Swiped it away? It's still here." width="24%"
+/><img src="docs/play_store_assets/screenshot_7_public_mode.jpg" alt="Public Mode exit PIN screen with a red guest badge. Headline: Lend your phone, not your life." width="24%"
+/><img src="docs/play_store_assets/screenshot_8_volume.jpg" alt="Volume Control screen above a desk of five faders. Headline: Every volume on one desk." width="24%"
+/>
+</p>
 
-| Nepali Calendar | Reminders | Private DNS | Everyday Tools |
+| Home | Quick Settings | Payment QR | Data Pack |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/play_store_assets/screenshot_5_nepali_calendar.png" alt="Nepali Calendar" width="200" /> | <img src="docs/play_store_assets/screenshot_6_reminders.png" alt="Reminders" width="200" /> | <img src="docs/play_store_assets/screenshot_7_private_dns.png" alt="Private DNS" width="200" /> | <img src="docs/play_store_assets/screenshot_8_everyday_tools.png" alt="Everyday Tools" width="200" /> |
+| <img src="docs/screenshots/01_home.jpg" alt="Home screen" width="200" /> | <img src="docs/screenshots/03_quick_settings.jpg" alt="Quick Settings tiles" width="200" /> | <img src="docs/screenshots/05_payment_qr.jpg" alt="Saved payment QR codes" width="200" /> | <img src="docs/screenshots/07_data_pack.jpg" alt="Data pack and balance" width="200" /> |
+
+| Nepali Calendar | Reminders | Quick Texts | Private DNS |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/08_nepali_calendar.jpg" alt="Nepali Patro calendar" width="200" /> | <img src="docs/screenshots/13_reminders.jpg" alt="Reminders" width="200" /> | <img src="docs/screenshots/14_quick_texts.jpg" alt="Quick texts" width="200" /> | <img src="docs/screenshots/15_private_dns.jpg" alt="Private DNS providers" width="200" /> |
+
+All 16 app screens are in [docs/screenshots](docs/screenshots).
 
 ---
 
@@ -97,7 +115,9 @@ Switchly includes **6 home screen widgets** ready to drop onto your launcher:
 
 ### Appearance, Backups & Updates
 
-- **Themes**: Supports **Dark**, **Light**, and **System** theme modes using the bundled `PlusJakartaSans` typeface.
+- **Look**: Keys that press in, lamps that light up, and rocker switches on paper, set in the bundled `Chango`, `B612 Mono`, and `VT323` typefaces.
+- **Themes**: **Light** (default), **Dark**, and **System**.
+- **Sound Effects**: Key clicks, switches, and slider notches. Quiet while the phone is on silent or vibrate, and you can turn them off in Settings.
 - **Local Backup & Restore**: Export and import `.switchly` configuration snapshots locally (`notification_vault.db` is never included in exported backups).
 - **Update Flavors**: Built with separate `play` (Google Play In-App Updates) and `github` (GitHub Releases update check) product flavors.
 

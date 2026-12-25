@@ -173,7 +173,10 @@ class _NotificationVaultScreenState extends State<NotificationVaultScreen>
           SliverAppBar(
             pinned: true,
             toolbarHeight: 60,
-            title: const Text('Notification Vault'),
+            title: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('Notification Vault'),
+            ),
             actions: [
               IconButton(
                 tooltip: 'Vault settings',
