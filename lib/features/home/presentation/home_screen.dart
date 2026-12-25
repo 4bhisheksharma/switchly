@@ -35,6 +35,8 @@ import '../../setup/presentation/add_tiles.dart';
 import '../../setup/presentation/permission_sheet.dart';
 import '../../updater/presentation/update_tile.dart';
 import '../../volume/bloc/volume_bloc.dart';
+import '../../../core/widgets/rocker_switch.dart';
+import '../../../core/widgets/select_chip.dart';
 
 enum _Category {
   all('All'),
@@ -127,11 +129,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   semanticLabel: 'Switchly logo',
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  'Switchly',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
+                Flexible(
+                  child: Text(
+                    'Switchly',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge?.copyWith(fontSize: 20),
                   ),
                 ),
                 if (activeCount > 0) ...[
@@ -485,38 +488,8 @@ class _CategoryPill extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
-
-    return Material(
-      color: selected
-          ? scheme.primary.withValues(alpha: dark ? 0.18 : 0.10)
-          : scheme.surfaceContainerLow,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: selected ? scheme.primary.withValues(alpha: 0.55) : scheme.outlineVariant,
-          width: selected ? 1.2 : 1,
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      SelectChip(label: label, selected: selected, onTap: onTap);
 }
 
 class _GroupedSection extends StatelessWidget {
@@ -797,7 +770,7 @@ class _WirelessDebuggingTileRow extends StatelessWidget {
             ),
           if (status?.wirelessSupported ?? false)
             status!.devOptions
-                ? Switch(value: on, onChanged: (_) => toggle())
+                ? Rocker(value: on, onChanged: (_) => toggle())
                 : Icon(
                     Symbols.chevron_right_rounded,
                     size: 20,
@@ -830,7 +803,7 @@ class _GrayscaleTileRow extends StatelessWidget {
       status: on ? 'Monochrome active' : 'Full colour display',
       active: on,
       onTap: toggle,
-      trailing: Switch(value: on, onChanged: (_) => toggle()),
+      trailing: Rocker(value: on, onChanged: (_) => toggle()),
     );
   }
 }
@@ -885,7 +858,7 @@ class _CaffeineTileRow extends StatelessWidget {
       status: on ? caffeineDetail(context, state.status) : 'Normal sleep timeout',
       active: on,
       onTap: () => Navigator.of(context).pushNamed(AppRouter.caffeine),
-      trailing: Switch(
+      trailing: Rocker(
         value: on,
         onChanged: (v) {
           HapticFeedback.selectionClick();

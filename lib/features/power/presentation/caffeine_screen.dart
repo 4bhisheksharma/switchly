@@ -13,6 +13,7 @@ import '../../../core/widgets/tile_icon.dart';
 import '../../setup/presentation/add_tiles.dart';
 import '../bloc/power_cubits.dart';
 import '../data/power_models.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 /// Start/stop Caffeine and edit the tile's duration cycle.
 class CaffeineScreen extends StatelessWidget {
@@ -105,14 +106,14 @@ class CaffeineScreen extends StatelessWidget {
                           ],
                         ),
                         subtitle: Text('Turns keep-awake off and restores normal timeout'),
-                        trailing: Switch(value: true, onChanged: null),
+                        trailing: Rocker(value: true, onChanged: null),
                       ),
                     ],
                   ),
                 ),
                 const SectionHeader('Options'),
                 Card(
-                  child: SwitchListTile(
+                  child: RockerListTile(
                     contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     secondary: const TileIcon(Symbols.lock_rounded, size: 40),
                     title: const Text('Turn off when the screen locks'),
@@ -173,7 +174,7 @@ class _CycleRow extends StatelessWidget {
           if (live) ...[const SizedBox(width: 8), const StatusPill('Active', highlighted: true)],
         ],
       ),
-      trailing: Switch(value: included, onChanged: (_) => toggle()),
+      trailing: Rocker(value: included, onChanged: (_) => toggle()),
     );
   }
 }

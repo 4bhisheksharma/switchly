@@ -2,111 +2,192 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Switchly's visual language: restrained neutrals, crisp 1px hairlines,
-/// disciplined indigo accent, and Plus Jakarta Sans throughout.
+import '../ui/fader_shapes.dart';
+import '../ui/key_click_splash.dart';
+import '../ui/keys.dart';
+import '../ui/latch_indicator.dart';
+import '../ui/stamp_colors.dart';
+
+/// The fonts of the "paper and keys" look, all OFL licensed.
+abstract final class AppFonts {
+  /// Headings and big numbers.
+  static const sign = 'Chango';
+
+  /// Everything else.
+  static const body = 'B612 Mono';
+
+  /// Numbers on the small lit displays.
+  static const readout = 'VT323';
+
+  /// The licence that has to travel with each font.
+  static const licenses = {
+    sign: 'assets/fonts/OFL-chango.txt',
+    body: 'assets/fonts/OFL-b612mono.txt',
+    readout: 'assets/fonts/OFL-vt323.txt',
+  };
+}
+
+/// Switchly's visual language, adapted from QR Stamp: paper pages with a fine grain, mechanical
+/// keys that travel when pressed, red lamps, rocker switches, faders, green lit displays, B612 Mono
+/// text and Chango headings. Light is QR Stamp's paper; dark is the same deck in soot.
 abstract final class AppTheme {
-  static const fontFamily = 'PlusJakartaSans';
+  static const fontFamily = AppFonts.body;
 
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
     final dark = brightness == Brightness.dark;
+    final c = dark ? StampColors.dark : StampColors.light;
 
     final scheme = dark
-        ? const ColorScheme(
+        ? ColorScheme(
             brightness: Brightness.dark,
-            primary: Color(0xFF7B83FF),
-            onPrimary: Color(0xFF0A0C18),
-            primaryContainer: Color(0xFF1D213D),
-            onPrimaryContainer: Color(0xFFD9DDFF),
-            secondary: Color(0xFF94A3B8),
-            onSecondary: Color(0xFF0F172A),
-            secondaryContainer: Color(0xFF1E222B),
-            onSecondaryContainer: Color(0xFFE2E8F0),
-            tertiary: Color(0xFF34D399),
-            onTertiary: Color(0xFF052E16),
-            error: Color(0xFFF87171),
-            onError: Color(0xFF2B0B0B),
-            errorContainer: Color(0xFF3B1518),
-            onErrorContainer: Color(0xFFFECACA),
-            surface: Color(0xFF0A0B0E),
-            onSurface: Color(0xFFF3F4F6),
-            onSurfaceVariant: Color(0xFF949CA9),
-            surfaceContainerLowest: Color(0xFF060709),
-            surfaceContainerLow: Color(0xFF121419),
-            surfaceContainer: Color(0xFF181B22),
-            surfaceContainerHigh: Color(0xFF20232C),
-            surfaceContainerHighest: Color(0xFF292D38),
-            outline: Color(0xFF343946),
-            outlineVariant: Color(0xFF222630),
+            primary: const Color(0xFFFF6A52),
+            onPrimary: const Color(0xFF1C0A07),
+            primaryContainer: const Color(0xFF4A1C15),
+            onPrimaryContainer: const Color(0xFFFFDAD3),
+            secondary: const Color(0xFFC9C3BA),
+            onSecondary: c.soot,
+            secondaryContainer: c.field,
+            onSecondaryContainer: c.ink,
+            tertiary: c.good,
+            onTertiary: const Color(0xFF04210F),
+            error: c.bad,
+            onError: const Color(0xFF2B0B0B),
+            errorContainer: const Color(0xFF4A1A17),
+            onErrorContainer: const Color(0xFFFFDAD6),
+            surface: c.page,
+            onSurface: c.ink,
+            onSurfaceVariant: c.muted,
+            surfaceContainerLowest: const Color(0xFF0F0C0F),
+            surfaceContainerLow: c.surface,
+            surfaceContainer: c.field,
+            surfaceContainerHigh: const Color(0xFF332D31),
+            surfaceContainerHighest: const Color(0xFF3D363B),
+            outline: c.lineStrong,
+            outlineVariant: c.line,
+            inverseSurface: c.ink,
+            onInverseSurface: c.page,
+            inversePrimary: c.tomato,
+            shadow: Colors.black,
+            scrim: Colors.black,
           )
-        : const ColorScheme(
+        : ColorScheme(
             brightness: Brightness.light,
-            primary: Color(0xFF3F46E5),
-            onPrimary: Colors.white,
-            primaryContainer: Color(0xFFECEDFE),
-            onPrimaryContainer: Color(0xFF282E9E),
-            secondary: Color(0xFF475569),
-            onSecondary: Colors.white,
-            secondaryContainer: Color(0xFFEAECEF),
-            onSecondaryContainer: Color(0xFF1E293B),
-            tertiary: Color(0xFF16A34A),
-            onTertiary: Colors.white,
-            error: Color(0xFFDC2626),
-            onError: Colors.white,
-            errorContainer: Color(0xFFFEE2E2),
-            onErrorContainer: Color(0xFF991B1B),
-            surface: Color(0xFFF6F7F9),
-            onSurface: Color(0xFF111318),
-            onSurfaceVariant: Color(0xFF5D6472),
-            surfaceContainerLowest: Color(0xFFFFFFFF),
-            surfaceContainerLow: Color(0xFFFFFFFF),
-            surfaceContainer: Color(0xFFEEF0F5),
-            surfaceContainerHigh: Color(0xFFE5E8EF),
-            surfaceContainerHighest: Color(0xFFDCE0E9),
-            outline: Color(0xFFCBD2DF),
-            outlineVariant: Color(0xFFE4E7EE),
+            primary: c.tomato,
+            onPrimary: c.surface,
+            primaryContainer: const Color(0xFFF8DED9),
+            onPrimaryContainer: c.tomatoEdge,
+            secondary: c.soot,
+            onSecondary: c.surface,
+            secondaryContainer: c.field,
+            onSecondaryContainer: c.ink,
+            tertiary: c.good,
+            onTertiary: c.surface,
+            error: c.bad,
+            onError: c.surface,
+            errorContainer: const Color(0xFFF7DAD7),
+            onErrorContainer: const Color(0xFF7A1712),
+            surface: c.page,
+            onSurface: c.ink,
+            onSurfaceVariant: c.muted,
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: c.surface,
+            surfaceContainer: c.field,
+            surfaceContainerHigh: const Color(0xFFE3E0D9),
+            surfaceContainerHighest: c.line,
+            outline: c.lineStrong,
+            outlineVariant: c.line,
+            inverseSurface: c.soot,
+            onInverseSurface: c.page,
+            inversePrimary: const Color(0xFFFF7D5C),
+            shadow: Colors.black,
+            scrim: Colors.black,
           );
 
-    final base = ThemeData(brightness: brightness, useMaterial3: true, fontFamily: fontFamily);
-    final text = base.textTheme.copyWith(
-      displaySmall: base.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.9),
-      headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6),
-      headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4),
-      titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
-      titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.15),
-      titleSmall: base.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.1),
-      labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0),
-      labelMedium: base.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.1),
-      labelSmall: base.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.15),
-      bodySmall: base.textTheme.bodySmall?.copyWith(letterSpacing: 0),
-      bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.45, letterSpacing: 0),
-      bodyLarge: base.textTheme.bodyLarge?.copyWith(height: 1.5, letterSpacing: -0.1),
-    ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+    const body = TextStyle(fontFamily: AppFonts.body, height: 1.45, letterSpacing: 0);
+    const sign = TextStyle(fontFamily: AppFonts.sign, height: 1.15, letterSpacing: 0);
+    final bold = body.copyWith(fontWeight: FontWeight.w700);
+    final text = TextTheme(
+      displayLarge: sign.copyWith(fontSize: 40, height: 1.1),
+      displayMedium: sign.copyWith(fontSize: 34, height: 1.1),
+      displaySmall: sign.copyWith(fontSize: 28, height: 1.1),
+      headlineLarge: sign.copyWith(fontSize: 25),
+      headlineMedium: sign.copyWith(fontSize: 22),
+      headlineSmall: sign.copyWith(fontSize: 19),
+      titleLarge: sign.copyWith(fontSize: 17, height: 1.2),
+      titleMedium: bold.copyWith(fontSize: 14, height: 1.3),
+      titleSmall: bold.copyWith(fontSize: 12.5, height: 1.3),
+      bodyLarge: body.copyWith(fontSize: 14),
+      bodyMedium: body.copyWith(fontSize: 12.5),
+      bodySmall: body.copyWith(fontSize: 11.5, height: 1.4),
+      labelLarge: bold.copyWith(fontSize: 12.5, height: 1.2),
+      labelMedium: bold.copyWith(fontSize: 11.5, height: 1.2),
+      labelSmall: bold.copyWith(fontSize: 10.5, height: 1.2, letterSpacing: 0.2),
+    ).apply(bodyColor: c.ink, displayColor: c.ink);
 
-    final rounded12 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
-    const buttonPadding = EdgeInsets.symmetric(horizontal: 18, vertical: 12);
+    final base = ThemeData(
+      brightness: brightness,
+      useMaterial3: true,
+      fontFamily: AppFonts.body,
+      colorScheme: scheme,
+    );
+
+    final ink = c.ink;
+    const keyPadding = EdgeInsets.symmetric(horizontal: 16);
+    final keyStyle = ButtonStyle(
+      backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      elevation: const WidgetStatePropertyAll(0),
+      side: const WidgetStatePropertyAll(BorderSide.none),
+      shape: const WidgetStatePropertyAll(KeyShape()),
+      padding: const WidgetStatePropertyAll(keyPadding),
+      minimumSize: const WidgetStatePropertyAll(Size(48, 42)),
+      iconSize: const WidgetStatePropertyAll(18),
+      textStyle: WidgetStatePropertyAll(text.labelLarge),
+      animationDuration: const Duration(milliseconds: 70),
+      splashFactory: const KeyClickSplashFactory(),
+    );
+    final plainForeground = WidgetStateProperty.resolveWith<Color>(
+      (states) => states.contains(WidgetState.disabled) ? c.keyTextOff : c.keyText,
+    );
+
+    final hairline = BorderSide(color: c.line);
+    OutlineInputBorder field(Color color, [double width = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
     return base.copyWith(
-      colorScheme: scheme,
+      extensions: [c],
       textTheme: text,
-      scaffoldBackgroundColor: scheme.surface,
-      splashFactory: InkSparkle.splashFactory,
-      dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant,
-        thickness: 1,
-        space: 1,
-      ),
+      primaryTextTheme: text.apply(bodyColor: scheme.onPrimary, displayColor: scheme.onPrimary),
+      scaffoldBackgroundColor: c.page,
+      canvasColor: c.page,
+      splashFactory: const KeyClickSplashFactory(),
+      splashColor: ink.withValues(alpha: 0.07),
+      highlightColor: ink.withValues(alpha: 0.04),
+      hoverColor: ink.withValues(alpha: 0.03),
+      focusColor: c.focus.withValues(alpha: 0.12),
+      dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
+      iconTheme: IconThemeData(color: ink, size: 24),
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
+        backgroundColor: c.page,
+        foregroundColor: ink,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
+        elevation: 0,
         toolbarHeight: 60,
         titleTextStyle: text.titleLarge,
+        iconTheme: IconThemeData(color: ink, size: 24),
+        actionsIconTheme: IconThemeData(color: ink, size: 24),
+        shape: Border(bottom: hairline),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          systemNavigationBarColor: scheme.surfaceContainerLow,
+          systemNavigationBarColor: c.page,
           statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
           systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
         ),
@@ -114,147 +195,221 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
-        color: scheme.surfaceContainerLow,
+        color: c.surface,
         surfaceTintColor: Colors.transparent,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: hairline),
       ),
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        titleTextStyle: text.titleMedium?.copyWith(fontSize: 15),
-        subtitleTextStyle: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-        iconColor: scheme.onSurfaceVariant,
+        titleTextStyle: text.titleMedium?.copyWith(fontSize: 13.5),
+        subtitleTextStyle: text.bodySmall?.copyWith(color: c.muted),
+        leadingAndTrailingTextStyle: text.labelMedium?.copyWith(color: c.muted),
+        iconColor: c.muted,
+        textColor: ink,
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          elevation: 0,
-          padding: buttonPadding,
-          shape: rounded12,
-          textStyle: text.labelLarge,
+        style: keyStyle.copyWith(
+          backgroundBuilder: keyButtonBuilder(c, KeyKind.filled, scheme: scheme),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: keyStyle.copyWith(
+          foregroundColor: plainForeground,
+          backgroundBuilder: keyButtonBuilder(c, KeyKind.plain, scheme: scheme),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          padding: buttonPadding,
-          shape: rounded12,
-          textStyle: text.labelLarge,
-          side: BorderSide(color: scheme.outlineVariant),
+        style: keyStyle.copyWith(
+          foregroundColor: plainForeground,
+          backgroundBuilder: keyButtonBuilder(c, KeyKind.plain, scheme: scheme),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(shape: rounded12, textStyle: text.labelLarge),
+        style: TextButton.styleFrom(
+          foregroundColor: scheme.primary,
+          textStyle: text.labelLarge,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+          splashFactory: const KeyClickSplashFactory(),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(splashFactory: const KeyClickSplashFactory()),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
         highlightElevation: 0,
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: c.tomato,
+        foregroundColor: Colors.white,
+        splashColor: Colors.white.withValues(alpha: 0.18),
+        shape: KeyCapBorder(edge: c.tomatoEdge, shine: const Color(0x59FFFFFF), radius: 12),
+        extendedTextStyle: text.labelLarge,
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 66,
         elevation: 0,
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: c.page,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: scheme.primary.withValues(alpha: dark ? 0.16 : 0.10),
-        indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        indicatorColor: Colors.transparent,
+        indicatorShape: LatchIndicatorBorder(c),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return text.labelSmall?.copyWith(
-            fontSize: 11,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            fontSize: 10.5,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+            color: selected ? ink : c.muted,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            size: 22,
-            color: selected ? scheme.primary : scheme.onSurfaceVariant,
-          );
+          return IconThemeData(size: 20, color: selected ? c.keyText : c.muted);
         }),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) {
-            return scheme.onSurfaceVariant.withValues(alpha: 0.4);
-          }
-          return states.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurfaceVariant;
+          if (states.contains(WidgetState.disabled)) return c.keyLampOff;
+          return states.contains(WidgetState.selected) ? Colors.white : c.keyTop;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return scheme.primary;
-          return scheme.surfaceContainerHigh;
+          if (states.contains(WidgetState.selected)) return c.tomato;
+          return c.soot;
         }),
-        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return Colors.transparent;
-          return scheme.outlineVariant;
-        }),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return c.keyLampOff;
+          return states.contains(WidgetState.selected) ? c.tomato : Colors.transparent;
+        }),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
+        side: BorderSide(color: c.lineStrong, width: 1.6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
+      ),
+      radioTheme: RadioThemeData(fillColor: WidgetStatePropertyAll(c.tomato)),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainer,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outlineVariant),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outlineVariant),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.primary, width: 1.4),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.error),
-        ),
+        fillColor: c.surface,
+        hoverColor: c.surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+        labelStyle: text.bodyMedium?.copyWith(color: c.muted),
+        floatingLabelStyle: text.bodyMedium?.copyWith(color: ink),
+        hintStyle: text.bodyMedium?.copyWith(color: c.muted),
+        helperStyle: text.bodySmall?.copyWith(color: c.muted),
+        errorStyle: text.bodySmall?.copyWith(color: c.bad),
+        prefixIconColor: c.muted,
+        suffixIconColor: c.muted,
+        border: field(c.lineStrong),
+        enabledBorder: field(c.lineStrong),
+        disabledBorder: field(c.line),
+        focusedBorder: field(ink, 2),
+        errorBorder: field(c.bad),
+        focusedErrorBorder: field(c.bad, 2),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: ink,
+        selectionColor: c.tomato.withValues(alpha: 0.25),
+        selectionHandleColor: c.tomato,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: c.page,
+        modalBackgroundColor: c.page,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
+        dragHandleColor: c.lineStrong,
+        dragHandleSize: const Size(36, 4),
+        modalBarrierColor: const Color(0x7316191D),
+        elevation: 0,
+        modalElevation: 0,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: c.page,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: 24,
+        shadowColor: const Color(0x8016191D),
+        barrierColor: const Color(0x7316191D),
+        titleTextStyle: text.titleLarge,
+        contentTextStyle: text.bodyMedium,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(14),
+          side: dark ? hairline : BorderSide.none,
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        elevation: 2,
-        color: scheme.surfaceContainerLow,
+        elevation: 8,
+        color: c.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
+        shadowColor: const Color(0x6616191D),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: hairline),
         textStyle: text.bodyMedium,
+        labelTextStyle: WidgetStatePropertyAll(text.bodyMedium),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: c.surface,
+        side: BorderSide(color: c.lineStrong),
+        labelStyle: text.labelMedium?.copyWith(color: ink),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        iconTheme: IconThemeData(color: ink, size: 16),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: scheme.primary,
-        inactiveTrackColor: scheme.primary.withValues(alpha: 0.16),
-        thumbColor: scheme.primary,
-        overlayColor: scheme.primary.withValues(alpha: 0.12),
-        trackHeight: 5,
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-        trackShape: const RoundedRectSliderTrackShape(),
+        trackHeight: 6,
+        activeTrackColor: c.tomato,
+        inactiveTrackColor: c.soot,
+        thumbColor: c.faderRib,
+        overlayColor: Colors.transparent,
+        trackShape: FaderTrackShape(c),
+        thumbShape: FaderThumbShape(c),
+        tickMarkShape: SliderTickMarkShape.noTickMark,
+        valueIndicatorColor: c.tube,
+        valueIndicatorTextStyle: TextStyle(
+          fontFamily: AppFonts.readout,
+          fontSize: 18,
+          color: c.phosphor,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: c.field,
+        circularTrackColor: Colors.transparent,
+      ),
+      badgeTheme: BadgeThemeData(
+        backgroundColor: c.tomato,
+        textColor: Colors.white,
+        textStyle: text.labelSmall?.copyWith(fontSize: 10),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(color: c.soot, borderRadius: BorderRadius.circular(5)),
+        textStyle: text.bodySmall?.copyWith(color: StampColors.light.page),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: rounded12,
+        backgroundColor: c.tube,
+        contentTextStyle: text.bodyMedium?.copyWith(color: c.phosphor),
+        actionTextColor: c.phosphor,
+        closeIconColor: c.phosphor,
+        elevation: 6,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: Color(0xFF1E3A2B)),
+        ),
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: c.page,
+        surfaceTintColor: Colors.transparent,
+        headerHeadlineStyle: text.headlineSmall,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: c.page,
+        dialBackgroundColor: c.field,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},

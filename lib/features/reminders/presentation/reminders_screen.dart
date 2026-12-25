@@ -15,6 +15,7 @@ import '../../setup/presentation/add_tiles.dart';
 import '../bloc/reminders_bloc.dart';
 import '../data/reminder_models.dart';
 import 'reminder_editor_sheet.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 /// Manage offline scheduled reminders and notification/exact-alarm permissions.
 class RemindersScreen extends StatefulWidget {
@@ -624,7 +625,7 @@ class _ReminderCard extends StatelessWidget {
                           },
                         ),
                         const SizedBox(width: 4),
-                        Switch(value: isUpcoming, onChanged: handleSwitch),
+                        Rocker(value: isUpcoming, onChanged: handleSwitch),
                       ],
                     ),
                   ],

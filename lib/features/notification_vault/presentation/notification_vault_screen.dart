@@ -15,6 +15,7 @@ import '../../../core/widgets/tile_icon.dart';
 import '../../setup/presentation/add_tiles.dart';
 import '../bloc/notification_vault_bloc.dart';
 import '../data/notification_vault_models.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 /// Searchable offline history of dismissed notifications for recovering alerts and OTPs.
 class NotificationVaultScreen extends StatefulWidget {
@@ -705,7 +706,7 @@ class _VaultSettingsSheet extends StatelessWidget {
           Text('Vault settings', style: theme.textTheme.headlineSmall),
           const SizedBox(height: 16),
           Card(
-            child: SwitchListTile(
+            child: RockerListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               title: const Text('Capture dismissed alerts', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Record non-ongoing notifications when cleared or swiped away.'),

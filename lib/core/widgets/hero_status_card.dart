@@ -1,10 +1,12 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../ui/stamp_colors.dart';
 import 'status_pill.dart';
 import 'tile_icon.dart';
 
-/// Clean architectural status card at the top of a feature screen.
+/// The status card at the top of a feature screen: a sheet of paper with a key cap, a small
+/// caption, the current value in sign lettering and, when on, a lit "Active" display.
 class HeroStatusCard extends StatelessWidget {
   const HeroStatusCard({
     super.key,
@@ -31,21 +33,18 @@ class HeroStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
+    final c = StampColors.of(context);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: active
-            ? colors.primary.withValues(alpha: dark ? 0.10 : 0.05)
-            : colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        color: c.surface,
         border: Border.all(
-          color: active
-              ? colors.primary.withValues(alpha: dark ? 0.42 : 0.32)
-              : colors.outlineVariant,
+          color: active ? c.tomato.withValues(alpha: 0.55) : c.line,
+          width: active ? 1.2 : 1,
         ),
       ),
       child: Column(
@@ -59,9 +58,9 @@ class HeroStatusCard extends StatelessWidget {
                 child: Text(
                   label.toUpperCase(),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: active ? colors.primary : colors.onSurfaceVariant,
+                    color: c.muted,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
+                    letterSpacing: 0.8,
                   ),
                 ),
               ),
@@ -82,10 +81,7 @@ class HeroStatusCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 value,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colors.onSurface,
-                ),
+                style: theme.textTheme.headlineSmall?.copyWith(color: colors.onSurface),
               ),
             ),
           ),

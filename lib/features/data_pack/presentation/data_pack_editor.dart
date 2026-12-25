@@ -5,6 +5,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/widgets/select_chip.dart';
 import '../data/data_pack_models.dart';
+import '../../../core/widgets/rocker_switch.dart';
+import '../../../core/widgets/latch_keys.dart';
 
 /// Common validity periods for Nepali prepaid packs.
 const packValidityPresets = [1, 3, 7, 15, 28, 30];
@@ -166,14 +168,18 @@ class _DataPackEditorState extends State<DataPackEditor> {
                 const SizedBox(width: 12),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: SegmentedButton<bool>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('MB')),
-                      ButtonSegment(value: true, label: Text('GB')),
-                    ],
-                    selected: {_gb},
-                    onSelectionChanged: (s) => setState(() => _gb = s.first),
+                  child: SizedBox(
+                    width: 112,
+                    child: LatchKeys<bool>(
+                      semanticLabel: 'Unit',
+                      height: 48,
+                      options: const [
+                        LatchOption(value: false, label: 'MB'),
+                        LatchOption(value: true, label: 'GB'),
+                      ],
+                      value: _gb,
+                      onChanged: (gb) => setState(() => _gb = gb),
+                    ),
                   ),
                 ),
               ],
@@ -218,7 +224,7 @@ class _DataPackEditorState extends State<DataPackEditor> {
               subtitle: Text(startedLabel),
               trailing: TextButton(onPressed: _pickStart, child: const Text('Change')),
             ),
-            SwitchListTile(
+            RockerListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Renews automatically'),
               subtitle: const Text('Starts again with the full amount at the end of each period.'),

@@ -447,15 +447,17 @@ class _AgeCalculatorCardState extends State<AgeCalculatorCard> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          nepali ? 'तपाईंको उमेर' : 'YOUR CURRENT AGE',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            letterSpacing: 1.1,
-                            fontWeight: FontWeight.w700,
-                            color: colors.onPrimaryContainer.withValues(alpha: 0.8),
+                        Expanded(
+                          child: Text(
+                            nepali ? 'तपाईंको उमेर' : 'YOUR CURRENT AGE',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              letterSpacing: 1.1,
+                              fontWeight: FontWeight.w700,
+                              color: colors.onPrimaryContainer.withValues(alpha: 0.8),
+                            ),
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 8),
                         if (result.isTodayBirthday)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

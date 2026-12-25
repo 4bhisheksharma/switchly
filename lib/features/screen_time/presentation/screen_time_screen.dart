@@ -10,6 +10,7 @@ import '../../../core/widgets/section_header.dart';
 import '../../setup/presentation/add_tiles.dart';
 import '../bloc/screen_time_bloc.dart';
 import '../data/screen_time_config.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 class AppScreenTimeScreen extends StatefulWidget {
   const AppScreenTimeScreen({super.key});
@@ -123,7 +124,7 @@ class _AppScreenTimeScreenState extends State<AppScreenTimeScreen> {
                 // Slot Behavior Settings
                 if (selectedConfig != null) ...[
                   Card(
-                    child: SwitchListTile(
+                    child: RockerListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       secondary: Icon(Symbols.launch_rounded, color: scheme.primary),
                       title: Text(
@@ -542,7 +543,10 @@ class _ActiveSlotHeroCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           'QUICK TILE $slot',
@@ -553,7 +557,6 @@ class _ActiveSlotHeroCard extends StatelessWidget {
                             fontSize: 11,
                           ),
                         ),
-                        const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
@@ -610,10 +613,12 @@ class _ActiveSlotHeroCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                hasApp ? 'screen time today' : 'tap any app below to bind',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
+              Flexible(
+                child: Text(
+                  hasApp ? 'screen time today' : 'tap any app below to bind',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -626,8 +631,7 @@ class _ActiveSlotHeroCard extends StatelessWidget {
               Expanded(
                 child: FilledButton.tonalIcon(
                   style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                   icon: const Icon(Symbols.add_circle_outline_rounded, size: 18),
                   label: Text(
@@ -692,8 +696,7 @@ class _PermissionCard extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: amber,
               foregroundColor: Colors.black,
-              minimumSize: const Size.fromHeight(40),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              minimumSize: const Size.fromHeight(42),
             ),
             icon: const Icon(Symbols.settings_rounded, size: 18),
             label: const Text('Grant Usage Access', style: TextStyle(fontWeight: FontWeight.w700)),

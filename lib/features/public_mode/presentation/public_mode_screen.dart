@@ -12,6 +12,7 @@ import '../../../core/widgets/select_chip.dart';
 import '../bloc/public_mode_bloc.dart';
 import '../data/public_mode_models.dart';
 import 'widgets/public_mode_pin_dialogs.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 class PublicModeScreen extends StatefulWidget {
   const PublicModeScreen({super.key});
@@ -114,6 +115,7 @@ class _PublicModeScreenState extends State<PublicModeScreen> {
     }
 
     showModalBottomSheet<void>(
+      showDragHandle: false,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -404,7 +406,7 @@ class _PublicModeScreenState extends State<PublicModeScreen> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: Column(
               children: [
-                SwitchListTile(
+                RockerListTile(
                   value: config.enableDnd,
                   secondary: const Icon(Symbols.do_not_disturb_on_rounded),
                   title: const Text('Do Not Disturb', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -414,7 +416,7 @@ class _PublicModeScreenState extends State<PublicModeScreen> {
                       : (val) => _updateConfig(config.copyWith(enableDnd: val)),
                 ),
                 Divider(height: 1, indent: 64, color: scheme.outlineVariant.withValues(alpha: 0.3)),
-                SwitchListTile(
+                RockerListTile(
                   value: config.enableGrayscale,
                   secondary: const Icon(Symbols.contrast_rounded),
                   title: const Text('Grayscale display', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -607,9 +609,11 @@ class _PermissionWarningCard extends StatelessWidget {
               children: [
                 Icon(Symbols.warning_rounded, color: Color(0xFFF59E0B)),
                 SizedBox(width: 8),
-                Text(
-                  'Permissions Required for App Blocking',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF59E0B)),
+                Expanded(
+                  child: Text(
+                    'Permissions Required for App Blocking',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF59E0B)),
+                  ),
                 ),
               ],
             ),

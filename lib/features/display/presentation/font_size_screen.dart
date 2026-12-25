@@ -15,6 +15,7 @@ import '../../setup/presentation/add_tiles.dart';
 import '../../setup/presentation/permission_sheet.dart';
 import '../bloc/display_bloc.dart';
 import '../data/display_models.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 /// Live font size, a quick switcher and the tile-cycle editor.
 class FontSizeScreen extends StatelessWidget {
@@ -161,7 +162,7 @@ class _CycleRow extends StatelessWidget {
         ],
       ),
       subtitle: Text(fontDescription(scale)),
-      trailing: Switch(value: included, onChanged: (_) => toggle()),
+      trailing: Rocker(value: included, onChanged: (_) => toggle()),
     );
   }
 }

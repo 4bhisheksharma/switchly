@@ -7,6 +7,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:in_app_update/in_app_update.dart' as play_update;
 
 import '../platform/qs_channel.dart';
+import '../sound/sfx.dart';
+import '../ui/paper/paper_grain_overlay.dart';
 import '../../features/closed_testing/cubit/closed_testing_cubit.dart';
 import '../../features/closed_testing/data/closed_testing_repository.dart';
 import '../../features/data_pack/bloc/data_pack_cubit.dart';
@@ -44,6 +46,7 @@ import '../../features/reminders/data/reminder_models.dart';
 import '../../features/screen_time/bloc/screen_time_bloc.dart';
 import '../../features/screen_time/data/screen_time_repository.dart';
 import '../../features/volume/bloc/volume_bloc.dart';
+import '../../features/volume/data/volume_models.dart';
 import '../../features/volume/data/volume_repository.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -105,6 +108,8 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
   late final BsScriptCubit _bsScriptCubit = BsScriptCubit(widget.channel);
   final TileMessageCubit _tileMessageCubit = TileMessageCubit();
   final ThemeCubit _themeCubit = ThemeCubit();
+  final ThemeData _lightTheme = AppTheme.light();
+  final ThemeData _darkTheme = AppTheme.dark();
   late final StreamSubscription<String> _launchSub;
   late final AppLifecycleListener _lifecycle;
 
@@ -251,19 +256,26 @@ class _SwitchlyAppState extends State<SwitchlyApp> {
           BlocProvider.value(value: _screenTimeBloc),
           BlocProvider.value(value: _publicModeBloc),
         ],
-        child: BlocBuilder<ThemeCubit, ThemeMode>(
-          builder: (context, themeMode) {
-            return MaterialApp(
-              debugShowCheckedModeBanner: false,
-              title: 'Switchly',
-              navigatorKey: _navigatorKey,
-              theme: AppTheme.light(),
-              darkTheme: AppTheme.dark(),
-              themeMode: themeMode,
-              initialRoute: AppRouter.root,
-              onGenerateRoute: AppRouter.onGenerateRoute,
-            );
-          },
+        // Key clicks stay quiet while the phone is on silent or vibrate.
+        child: BlocListener<VolumeBloc, VolumeState>(
+          listenWhen: (a, b) => a.snapshot.ringerMode != b.snapshot.ringerMode,
+          listener: (_, state) =>
+              Sfx.silencedByRinger = state.snapshot.ringerMode != RingerMode.normal,
+          child: BlocBuilder<ThemeCubit, ThemeMode>(
+            builder: (context, themeMode) {
+              return MaterialApp(
+                debugShowCheckedModeBanner: false,
+                title: 'Switchly',
+                navigatorKey: _navigatorKey,
+                theme: _lightTheme,
+                darkTheme: _darkTheme,
+                themeMode: themeMode,
+                initialRoute: AppRouter.root,
+                onGenerateRoute: AppRouter.onGenerateRoute,
+                builder: (context, child) => PaperGrainOverlay(child: child!),
+              );
+            },
+          ),
         ),
       ),
     );

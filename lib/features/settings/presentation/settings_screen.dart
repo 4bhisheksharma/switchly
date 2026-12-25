@@ -6,6 +6,10 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/platform/qs_channel.dart';
+import '../../../core/sound/sfx.dart';
+import '../../../core/ui/key_click_splash.dart';
+import '../../../core/ui/stamp_colors.dart';
+import '../../../core/widgets/latch_keys.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/tile_icon.dart';
@@ -28,8 +32,10 @@ import '../../setup/presentation/add_tiles.dart';
 import '../../setup/presentation/permission_sheet.dart';
 import '../../updater/presentation/update_tile.dart';
 import '../data/backup_repository.dart';
+import '../sound_settings.dart';
 import '../theme_cubit.dart';
 import '../tile_message_cubit.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 /// App preferences: appearance, Quick Settings setup, updates, and privacy info.
 class SettingsScreen extends StatefulWidget {
@@ -89,12 +95,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showSnack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text(message),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)));
   }
 
   String _readableBackupError(Object error) {
@@ -178,6 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _tryRun(() => context.read<ThemeCubit>().reload()),
       _tryRun(() => context.read<TileMessageCubit>().reload()),
       _tryRun(() => context.read<BsScriptCubit>().reload()),
+      _tryRun(SoundSettings.load),
     ]);
   }
 
@@ -223,11 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          const SliverAppBar(
-            pinned: true,
-            toolbarHeight: 60,
-            title: Text('Settings'),
-          ),
+          const SliverAppBar(pinned: true, toolbarHeight: 60, title: Text('Settings')),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
             sliver: SliverList.list(
@@ -291,6 +290,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ],
                         ),
+                        const Divider(height: 28),
+                        ValueListenableBuilder<bool>(
+                          valueListenable: Sfx.enabledListenable,
+                          builder: (context, on, _) => RockerListTile(
+                            contentPadding: EdgeInsets.zero,
+                            secondary: TileIcon(Symbols.graphic_eq_rounded, size: 40, active: on),
+                            title: const Text('Sound effects'),
+                            subtitle: const Text(
+                              'Key clicks, switches and slider notches. Quiet while the phone is on silent or vibrate.',
+                            ),
+                            value: on,
+                            onChanged: (value) async {
+                              await SoundSettings.set(value);
+                              // The switch that turned sound back on is the first thing heard.
+                              if (value) Sfx.rocker();
+                            },
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -341,7 +358,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onTap: () => showAddTilesHelp(context),
                       ),
                       const Divider(height: 1, indent: 68),
-                      SwitchListTile(
+                      RockerListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                         secondary: const TileIcon(Symbols.notifications_rounded, size: 40),
                         title: Text(
@@ -371,9 +388,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         enabled: !_exportingBackup && !_importingBackup,
                         leading: const TileIcon(Symbols.upload_file_rounded, size: 40),
                         title: const Text('Export backup'),
-                        subtitle: const Text(
-                          'Save payment QRs, quick texts, reminders & settings',
-                        ),
+                        subtitle: const Text('Save payment QRs, quick texts, reminders & settings'),
                         trailing: _exportingBackup
                             ? SizedBox(
                                 width: 18,
@@ -395,9 +410,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         enabled: !_exportingBackup && !_importingBackup,
                         leading: const TileIcon(Symbols.restore_page_rounded, size: 40),
                         title: const Text('Import backup'),
-                        subtitle: const Text(
-                          'Restore saved data from a .switchly backup file',
-                        ),
+                        subtitle: const Text('Restore saved data from a .switchly backup file'),
                         trailing: _importingBackup
                             ? SizedBox(
                                 width: 18,
@@ -531,61 +544,60 @@ class _ThemePreviewOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
+    final c = StampColors.of(context);
     return Material(
-      color: selected
-          ? scheme.primary.withValues(alpha: theme.brightness == Brightness.dark ? 0.10 : 0.05)
-          : scheme.surfaceContainer,
+      color: c.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: selected ? scheme.primary : scheme.outlineVariant,
-          width: selected ? 1.5 : 1,
-        ),
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: selected ? c.tomato : c.line, width: selected ? 1.5 : 1),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-          child: Column(
-            children: [
-              SizedBox(
-                height: 54,
-                width: double.infinity,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: switch (mode) {
-                    ThemeMode.light => const _MiniUiMock(dark: false),
-                    ThemeMode.dark => const _MiniUiMock(dark: true),
-                    ThemeMode.system => const Row(
+      child: QuietInk(
+        child: InkWell(
+          onTap: selected
+              ? null
+              : () {
+                  Sfx.latch();
+                  onTap();
+                },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 54,
+                  width: double.infinity,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: switch (mode) {
+                      ThemeMode.light => const _MiniUiMock(dark: false),
+                      ThemeMode.dark => const _MiniUiMock(dark: true),
+                      ThemeMode.system => const Row(
                         children: [
                           Expanded(child: _MiniUiMock(dark: false, half: true)),
                           Expanded(child: _MiniUiMock(dark: true, half: true)),
                         ],
                       ),
-                  },
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (selected) ...[
-                    Icon(Symbols.check_circle_rounded, size: 14, fill: 1, color: scheme.primary),
-                    const SizedBox(width: 4),
-                  ],
-                  Text(
+                const SizedBox(height: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
                     label,
+                    maxLines: 1,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? c.ink : c.muted,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                     ),
                   ),
-                ],
-              ),
-            ],
+                ),
+                const SizedBox(height: 5),
+                LatchLamp(isLit: selected, width: 14),
+              ],
+            ),
           ),
         ),
       ),
@@ -601,10 +613,11 @@ class _MiniUiMock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = dark ? const Color(0xFF0A0B0E) : const Color(0xFFF6F7F9);
-    final card = dark ? const Color(0xFF151820) : Colors.white;
-    final line = dark ? const Color(0xFF282D39) : const Color(0xFFDCE0EA);
-    final accent = dark ? const Color(0xFF7B83FF) : const Color(0xFF3F46E5);
+    final palette = dark ? StampColors.dark : StampColors.light;
+    final bg = palette.page;
+    final card = palette.surface;
+    final line = palette.lineStrong;
+    final accent = palette.tomato;
 
     return Container(
       color: bg,
@@ -655,11 +668,7 @@ class _MiniUiMock extends StatelessWidget {
 }
 
 class _AboutLinkTile extends StatelessWidget {
-  const _AboutLinkTile({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-  });
+  const _AboutLinkTile({required this.icon, required this.title, required this.onTap});
 
   final IconData icon;
   final String title;

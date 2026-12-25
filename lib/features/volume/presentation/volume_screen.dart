@@ -10,6 +10,9 @@ import '../../../core/widgets/section_header.dart';
 import '../../setup/presentation/add_tiles.dart';
 import '../bloc/volume_bloc.dart';
 import '../data/volume_models.dart';
+import '../../../core/widgets/latch_keys.dart';
+import '../../../core/widgets/fader_slider.dart';
+import '../../../core/widgets/push_key.dart';
 
 /// Volume control screen with real-time sliders for Media, Ringtone, Notifications,
 /// and Alarm, plus quick presets, ringer modes, and widget previews.
@@ -40,6 +43,7 @@ class VolumeScreen extends StatelessWidget {
     required List<String> features,
   }) {
     showModalBottomSheet<void>(
+      showDragHandle: false,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -301,26 +305,16 @@ class VolumeScreen extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 8,
-                    activeTrackColor: scheme.primary,
-                    inactiveTrackColor: scheme.primary.withValues(alpha: 0.16),
-                    thumbColor: scheme.primary,
-                    overlayColor: scheme.primary.withValues(alpha: 0.12),
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 10),
-                  ),
-                  child: Slider(
-                    value: music.current.toDouble().clamp(music.min.toDouble(), music.max.toDouble()),
-                    min: music.min.toDouble(),
-                    max: music.max.toDouble(),
-                    divisions: (music.max - music.min).clamp(1, 100),
-                    onChanged: (val) {
-                      context.read<VolumeBloc>().add(
-                            VolumeLevelChanged(stream: 'music', level: val.round()),
-                          );
-                    },
-                  ),
+                child: FaderSlider(
+                  value: music.current.toDouble().clamp(music.min.toDouble(), music.max.toDouble()),
+                  min: music.min.toDouble(),
+                  max: music.max.toDouble(),
+                  divisions: (music.max - music.min).clamp(1, 100),
+                  onChanged: (val) {
+                    context.read<VolumeBloc>().add(
+                          VolumeLevelChanged(stream: 'music', level: val.round()),
+                        );
+                  },
                 ),
               ),
               const SizedBox(width: 6),
@@ -341,43 +335,28 @@ class VolumeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Preset Chips Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [0, 25, 50, 75, 100].map((preset) {
-              final isCurrent = (music.percent - preset).abs() <= 5;
-              final label = preset == 0 ? 'Mute' : (preset == 100 ? 'Max' : '$preset%');
-              return Material(
-                color: isCurrent ? scheme.primary : scheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    context.read<VolumeBloc>().add(VolumePresetChanged(preset));
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isCurrent
-                            ? scheme.primary
-                            : scheme.outlineVariant.withValues(alpha: 0.5),
-                      ),
+          // Preset keys: the one nearest the current level is latched.
+          Builder(
+            builder: (context) {
+              const presets = [0, 25, 50, 75, 100];
+              final current = presets.where((p) => (music.percent - p).abs() <= 5).firstOrNull;
+              return LatchKeys<int?>(
+                semanticLabel: 'Media volume presets',
+                options: [
+                  for (final preset in presets)
+                    LatchOption(
+                      value: preset,
+                      label: preset == 0 ? 'Mute' : (preset == 100 ? 'Max' : '$preset%'),
                     ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: isCurrent ? scheme.onPrimary : scheme.onSurface,
-                        fontSize: 12,
-                        fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
+                ],
+                value: current,
+                onChanged: (preset) {
+                  if (preset == null) return;
+                  HapticFeedback.selectionClick();
+                  context.read<VolumeBloc>().add(VolumePresetChanged(preset));
+                },
               );
-            }).toList(),
+            },
           ),
         ],
       ),
@@ -417,37 +396,27 @@ class VolumeScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SegmentedButton<RingerMode>(
-            segments: const [
-              ButtonSegment(
+          LatchKeys<RingerMode>(
+            semanticLabel: 'Ringer mode',
+            options: const [
+              LatchOption(
                 value: RingerMode.normal,
-                label: Text('Sound'),
-                icon: Icon(Symbols.volume_up_rounded, size: 18),
+                label: 'Sound',
+                icon: Symbols.volume_up_rounded,
               ),
-              ButtonSegment(
+              LatchOption(
                 value: RingerMode.vibrate,
-                label: Text('Vibrate'),
-                icon: Icon(Symbols.vibration_rounded, size: 18),
+                label: 'Vibrate',
+                icon: Symbols.vibration_rounded,
               ),
-              ButtonSegment(
+              LatchOption(
                 value: RingerMode.silent,
-                label: Text('Silent'),
-                icon: Icon(Symbols.volume_off_rounded, size: 18),
+                label: 'Silent',
+                icon: Symbols.volume_off_rounded,
               ),
             ],
-            selected: {currentMode},
-            style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: scheme.primary.withValues(alpha: 0.16),
-              selectedForegroundColor: scheme.primary,
-              foregroundColor: scheme.onSurfaceVariant,
-              side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            onSelectionChanged: (set) {
-              if (set.isNotEmpty) {
-                context.read<VolumeBloc>().add(VolumeRingerModeChanged(set.first));
-              }
-            },
+            value: currentMode,
+            onChanged: (mode) => context.read<VolumeBloc>().add(VolumeRingerModeChanged(mode)),
           ),
         ],
       ),
@@ -551,30 +520,15 @@ Widget _buildVolumeStepper({
   required VoidCallback? onPressed,
   double size = 34,
 }) {
-  final scheme = Theme.of(context).colorScheme;
-  final enabled = onPressed != null;
   return Tooltip(
     message: tooltip,
-    child: Material(
-      color: enabled
-          ? scheme.primary.withValues(alpha: 0.1)
-          : scheme.surfaceContainerHighest.withValues(alpha: 0.25),
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(
-            icon,
-            size: 18,
-            color: enabled
-                ? scheme.primary
-                : scheme.onSurfaceVariant.withValues(alpha: 0.35),
-          ),
-        ),
-      ),
+    child: PushKey(
+      width: size,
+      // The key's side shows below it.
+      height: size + 3,
+      semanticLabel: tooltip,
+      onPressed: onPressed,
+      child: Icon(icon, size: 18),
     ),
   );
 }
@@ -651,22 +605,12 @@ class _StreamSliderTile extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 6,
-                    activeTrackColor: scheme.primary,
-                    inactiveTrackColor: scheme.primary.withValues(alpha: 0.16),
-                    thumbColor: scheme.primary,
-                    overlayColor: scheme.primary.withValues(alpha: 0.12),
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-                  ),
-                  child: Slider(
-                    value: stream.current.toDouble().clamp(stream.min.toDouble(), stream.max.toDouble()),
-                    min: stream.min.toDouble(),
-                    max: stream.max.toDouble(),
-                    divisions: (stream.max - stream.min).clamp(1, 100),
-                    onChanged: onChanged,
-                  ),
+                child: FaderSlider(
+                  value: stream.current.toDouble().clamp(stream.min.toDouble(), stream.max.toDouble()),
+                  min: stream.min.toDouble(),
+                  max: stream.max.toDouble(),
+                  divisions: (stream.max - stream.min).clamp(1, 100),
+                  onChanged: onChanged,
                 ),
               ),
               const SizedBox(width: 6),

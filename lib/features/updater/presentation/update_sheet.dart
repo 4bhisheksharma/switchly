@@ -12,6 +12,7 @@ import '../models/update_info.dart';
 Future<void> showUpdateSheet(BuildContext context) {
   HapticFeedback.lightImpact();
   return showModalBottomSheet(
+    showDragHandle: false,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

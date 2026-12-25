@@ -58,6 +58,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   void _openAgeCalculatorSheet() {
     showModalBottomSheet<void>(
+      showDragHandle: false,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -281,6 +282,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     required String subtitle,
   }) {
     showModalBottomSheet<void>(
+      showDragHandle: false,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -532,8 +534,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           child: _NepaliDateStandardPreview(today: _today, nepali: nepali),
                         ),
                         const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             OutlinedButton.icon(
                               onPressed: () => _showWidgetPreview(
@@ -546,7 +550,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               icon: const Icon(Symbols.preview_rounded, size: 18),
                               label: const Text('Preview'),
                             ),
-                            const SizedBox(width: 8),
                             FilledButton.icon(
                               onPressed: () => _requestAddWidget(context, 'nepali_date'),
                               icon: const Icon(Symbols.add_to_home_screen_rounded, size: 18),
@@ -603,8 +606,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             OutlinedButton.icon(
                               onPressed: () => _showWidgetPreview(
@@ -617,7 +622,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               icon: const Icon(Symbols.preview_rounded, size: 18),
                               label: const Text('Preview'),
                             ),
-                            const SizedBox(width: 8),
                             FilledButton.icon(
                               onPressed: () => _requestAddWidget(context, 'nepali_date_compact'),
                               icon: const Icon(Symbols.add_to_home_screen_rounded, size: 18),
@@ -787,15 +791,22 @@ class _DayCell extends StatelessWidget {
                 ),
               ),
               if (tithi != null)
-                Text(
-                  tithi!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 8.5,
-                    fontWeight: isToday ? FontWeight.w600 : FontWeight.normal,
-                    color: tithiColor,
-                    height: 1.05,
+                // Long tithi names shrink to fit the cell instead of being cut off.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 1),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      tithi!,
+                      maxLines: 1,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 8.5,
+                        letterSpacing: -0.2,
+                        fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
+                        color: tithiColor,
+                        height: 1.05,
+                      ),
+                    ),
                   ),
                 ),
             ],

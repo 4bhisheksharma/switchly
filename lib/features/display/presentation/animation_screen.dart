@@ -15,6 +15,7 @@ import '../../setup/presentation/add_tiles.dart';
 import '../../setup/presentation/permission_sheet.dart';
 import '../bloc/display_bloc.dart';
 import '../data/display_models.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 /// Live speed, a quick switcher and the tile-cycle editor for animation speed.
 class AnimationScreen extends StatelessWidget {
@@ -153,7 +154,7 @@ class _CycleRow extends StatelessWidget {
         ],
       ),
       subtitle: Text(speedDescription(speed)),
-      trailing: Switch(value: included, onChanged: (_) => toggle()),
+      trailing: Rocker(value: included, onChanged: (_) => toggle()),
     );
   }
 }

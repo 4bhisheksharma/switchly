@@ -14,6 +14,8 @@ import '../../setup/presentation/add_tiles.dart';
 import '../bloc/data_pack_cubit.dart';
 import '../data/data_pack_models.dart';
 import 'data_pack_editor.dart';
+import '../../../core/widgets/rocker_switch.dart';
+import '../../../core/widgets/latch_keys.dart';
 
 /// Data left in the user's pack, which apps used it, and the one-tap balance check.
 class DataPackScreen extends StatefulWidget {
@@ -385,14 +387,18 @@ class _RemainingDialogState extends State<_RemainingDialog> {
                 ),
               ),
               const SizedBox(width: 8),
-              SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('MB')),
-                  ButtonSegment(value: true, label: Text('GB')),
-                ],
-                selected: {_gb},
-                onSelectionChanged: (s) => setState(() => _gb = s.first),
+              SizedBox(
+                width: 104,
+                child: LatchKeys<bool>(
+                  semanticLabel: 'Unit',
+                  height: 48,
+                  options: const [
+                    LatchOption(value: false, label: 'MB'),
+                    LatchOption(value: true, label: 'GB'),
+                  ],
+                  value: _gb,
+                  onChanged: (gb) => setState(() => _gb = gb),
+                ),
               ),
             ],
           ),
@@ -676,7 +682,7 @@ class _AlertsCard extends StatelessWidget {
     return Card(
       child: Column(
         children: [
-          SwitchListTile(
+          RockerListTile(
             contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             secondary: const TileIcon(Symbols.notifications_active_rounded, size: 40),
             title: const Text('Low data alerts'),

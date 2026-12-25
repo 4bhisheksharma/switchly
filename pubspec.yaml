@@ -1,7 +1,7 @@
 name: switchly
 description: "Switchly - One-tap Quick Settings toggles Android doesn’t give you"
 publish_to: 'none'
-version: 0.0.16+16
+version: 0.0.17+17
 
 environment:
   sdk: ^3.13.3
@@ -11,6 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1
+  flutter_soloud: ^5.6.1
   image_picker: ^1.2.4
   material_symbols_icons: ^4.2960.0
   nepali_utils: ^3.0.8
@@ -31,20 +32,34 @@ flutter:
 
   assets:
     - assets/logo/
-    
-  # Bundled so the app stays offline (no runtime font fetching). OFL licensed.
+    - assets/audio/
+    - assets/fonts/OFL-b612mono.txt
+    - assets/fonts/OFL-chango.txt
+    - assets/fonts/OFL-vt323.txt
+
+  # Bundled so the app stays offline (no runtime font fetching). OFL licensed; the licences are
+  # registered with the app's licence page in main.dart.
   fonts:
-    - family: PlusJakartaSans
+    # Headings and big numbers.
+    - family: Chango
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
-        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+        - asset: assets/fonts/Chango-Regular.ttf
+    # Everything else.
+    - family: B612 Mono
+      fonts:
+        - asset: assets/fonts/B612Mono-Regular.ttf
+        - asset: assets/fonts/B612Mono-Bold.ttf
           weight: 700
-        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
-          weight: 800
+    # Numbers on the small lit displays.
+    - family: VT323
+      fonts:
+        - asset: assets/fonts/VT323-Regular.ttf
+
+# Every sound is a WAV file, so the other audio formats are left out of the app.
+hooks:
+  user_defines:
+    flutter_soloud:
+      no_xiph_libs: true
 
 # Regenerate with: dart run flutter_launcher_icons
 # It rewrites EVERY android:icon in AndroidManifest.xml, including the tile services:

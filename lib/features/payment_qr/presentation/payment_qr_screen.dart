@@ -17,6 +17,7 @@ import '../../../core/widgets/tile_icon.dart';
 import '../../setup/presentation/add_tiles.dart';
 import '../bloc/payment_qr_bloc.dart';
 import '../data/payment_qr.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 /// Add, rename, reorder and delete the QR codes the Payment QR tile shows.
 class PaymentQrScreen extends StatelessWidget {
@@ -91,7 +92,7 @@ class PaymentQrScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverToBoxAdapter(
               child: Card(
-                child: SwitchListTile(
+                child: RockerListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   secondary: const TileIcon(Symbols.brightness_7_rounded, active: true),
                   title: const Text('Full brightness on display'),
@@ -150,8 +151,10 @@ class PaymentQrScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
                           OutlinedButton.icon(
                             onPressed: () => _showPaymentQrPreviewSheet(
@@ -161,7 +164,6 @@ class PaymentQrScreen extends StatelessWidget {
                             icon: const Icon(Symbols.preview_rounded, size: 18),
                             label: const Text('Preview'),
                           ),
-                          const SizedBox(width: 8),
                           FilledButton.icon(
                             onPressed: () async {
                               final channel = context.read<QsChannel>();
@@ -535,6 +537,7 @@ class _QrCard extends StatelessWidget {
 
 void _showPaymentQrPreviewSheet(BuildContext context, String qrName) {
   showModalBottomSheet<void>(
+    showDragHandle: false,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

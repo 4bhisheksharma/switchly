@@ -1,7 +1,10 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-/// Restrained section label above a group of cards, with optional supporting text.
+import '../app/theme.dart';
+import '../ui/stamp_colors.dart';
+
+/// A heading above a group of cards, in QR Stamp's sign lettering, with optional supporting text.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.subtitle, this.trailing});
 
@@ -12,9 +15,9 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final c = StampColors.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -22,23 +25,23 @@ class SectionHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                    letterSpacing: -0.1,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: AppFonts.sign,
+                      fontSize: 14.5,
+                      height: 1.2,
+                      color: c.ink,
+                    ),
                   ),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     subtitle!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.35,
-                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(color: c.muted, height: 1.35),
                   ),
                 ],
               ],

@@ -35,8 +35,11 @@ abstract final class PrefKeys {
   /// bool: show a message at the top after a tile tap (closes the panel). Default false.
   static const showTileMessage = 'show_tile_message';
 
-  /// String: 'dark', 'light', or 'system'. Default 'dark'.
+  /// String: 'dark', 'light', or 'system'. Default 'light'.
   static const appThemeMode = 'app_theme_mode';
+
+  /// bool: whether keys, switches and sliders make their mechanical sounds. Default true.
+  static const uiSounds = 'ui_sounds';
 
   /// JSON: `{"packageName", "appName", "openAppOnTap"}`: selected app for screen time tracking.
   static const appUsageConfig = 'app_usage_config';

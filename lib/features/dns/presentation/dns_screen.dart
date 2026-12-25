@@ -16,6 +16,7 @@ import '../../setup/presentation/permission_sheet.dart';
 import '../bloc/dns_bloc.dart';
 import '../data/dns_models.dart';
 import 'provider_editor_sheet.dart';
+import '../../../core/widgets/rocker_switch.dart';
 
 /// Live status, a quick switcher and the tile-cycle editor for Private DNS.
 /// Changes save immediately; there's no "Apply" step.
@@ -250,7 +251,7 @@ class _FixedStateRow extends StatelessWidget {
         ],
       ),
       subtitle: Text(subtitle),
-      trailing: Switch(value: included, onChanged: (_) => toggle()),
+      trailing: Rocker(value: included, onChanged: (_) => toggle()),
     );
   }
 }
@@ -320,7 +321,7 @@ class _ProviderCard extends StatelessWidget {
                   ),
                 ),
                 _ProviderMenu(provider: provider, index: index),
-                Switch(value: provider.enabled, onChanged: (_) => toggle()),
+                Rocker(value: provider.enabled, onChanged: (_) => toggle()),
               ],
             ),
           ),

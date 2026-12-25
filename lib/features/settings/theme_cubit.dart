@@ -6,9 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/storage/pref_keys.dart';
 
 /// Manages the app's visual theme mode (dark, light, or system).
-/// Defaults to [ThemeMode.dark].
+/// Defaults to [ThemeMode.light], the paper look.
 class ThemeCubit extends Cubit<ThemeMode> {
-  ThemeCubit() : super(ThemeMode.dark) {
+  ThemeCubit() : super(ThemeMode.light) {
     _load();
   }
 
@@ -20,12 +20,12 @@ class ThemeCubit extends Cubit<ThemeMode> {
     final saved = prefs.getString(PrefKeys.appThemeMode);
     if (saved != null) {
       emit(switch (saved) {
-        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
         'system' => ThemeMode.system,
-        _ => ThemeMode.dark,
+        _ => ThemeMode.light,
       });
     } else {
-      emit(ThemeMode.dark);
+      emit(ThemeMode.light);
     }
   }
 

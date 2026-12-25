@@ -1,7 +1,12 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-/// Compact label badge, e.g. "Active", "Recommended", "On".
+import '../app/theme.dart';
+import '../ui/inset_decoration.dart';
+import '../ui/stamp_colors.dart';
+
+/// Compact label badge, e.g. "Active", "Recommended", "On". When [highlighted] it is a small lit
+/// display with green phosphor writing, like the readouts on QR Stamp.
 class StatusPill extends StatelessWidget {
   const StatusPill(this.label, {super.key, this.highlighted = false});
 
@@ -10,32 +15,43 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: highlighted
-            ? colors.primary.withValues(alpha: dark ? 0.16 : 0.10)
-            : colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: highlighted
-              ? colors.primary.withValues(alpha: 0.25)
-              : colors.outlineVariant,
-          width: 0.8,
+    final c = StampColors.of(context);
+    if (highlighted) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
+        decoration: InsetDecoration(
+          radius: 3,
+          color: c.tube,
+          insets: const [BoxShadow(offset: Offset(0, 1), blurRadius: 0.9)],
         ),
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            fontFamily: AppFonts.readout,
+            fontSize: 15,
+            height: 1,
+            color: c.phosphor,
+            shadows: [Shadow(color: c.phosphor.withValues(alpha: 0.55), blurRadius: 4)],
+          ),
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
+      decoration: BoxDecoration(
+        color: c.field,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: c.lineStrong, width: 0.8),
       ),
       child: Text(
         label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: highlighted ? colors.primary : colors.onSurfaceVariant,
-          letterSpacing: 0.15,
-        ),
+        maxLines: 1,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              height: 1.15,
+              color: c.muted,
+            ),
       ),
     );
   }

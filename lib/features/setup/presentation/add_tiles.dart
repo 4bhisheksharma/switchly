@@ -7,6 +7,7 @@ import '../../../core/platform/qs_channel.dart';
 import '../../../core/tiles/tile_catalog.dart';
 import '../bloc/setup_bloc.dart';
 import '../data/setup_repository.dart';
+import '../../../core/widgets/tile_icon.dart';
 
 /// Whether the system "Add tile" prompt is available (Android 13+).
 bool canRequestAddTile(BuildContext context) =>
@@ -56,9 +57,10 @@ Future<void> showAddTilesHelp(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
+    isScrollControlled: true,
     builder: (context) {
       final theme = Theme.of(context);
-      return Padding(
+      return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -93,15 +95,7 @@ class _HelpStep extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 18),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(icon, size: 20, color: theme.colorScheme.primary),
-          ),
+          TileIcon(icon, size: 40),
           const SizedBox(width: 16),
           Expanded(child: Text(text, style: theme.textTheme.bodyLarge)),
         ],
