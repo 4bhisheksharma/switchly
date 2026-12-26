@@ -25,6 +25,9 @@ abstract final class AppConfig {
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=app.utils.switchly';
 
+  /// Where people apply to join the Google Play closed test.
+  static const String closedTestingUrl = 'https://app.abhishek-sharma.com.np/#switchly';
+
   /// Developer contact address receiving Closed Testing requests and feature suggestions.
   static const String developerEmail = 'developer@abhishek-sharma.com.np';
 

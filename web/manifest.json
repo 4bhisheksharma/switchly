@@ -1,0 +1,16 @@
+{
+    "name": "Switchly",
+    "short_name": "Switchly",
+    "start_url": ".",
+    "display": "browser",
+    "background_color": "#F5F3EE",
+    "theme_color": "#F5F3EE",
+    "description": "23 Quick Settings tiles for Android, now in closed testing.",
+    "prefer_related_applications": false,
+    "icons": [
+        { "src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "icons/Icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+        { "src": "icons/Icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

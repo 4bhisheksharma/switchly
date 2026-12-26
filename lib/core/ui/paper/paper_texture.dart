@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:isolate';
-import 'dart:typed_data';
 import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
 
 import 'paper_grain.dart';
 
@@ -18,10 +18,11 @@ class PaperTexture {
   Future<void> load() => _loading ??= _load();
 
   Future<void> _load() async {
-    // Working out the grain takes long enough to hold up the first screen.
+    // Working out the grain takes long enough to hold up the first screen, so it is done in the
+    // background, except on the web, which has no isolates.
     final decoded = Completer<Image>();
     decodeImageFromPixels(
-      await Isolate.run(PaperGrain.draw),
+      await compute(_drawGrain, null),
       PaperGrain.side,
       PaperGrain.side,
       PixelFormat.rgba8888,
@@ -48,3 +49,5 @@ class PaperTexture {
     ..color = Color.fromRGBO(0, 0, 0, strength)
     ..blendMode = blendMode;
 }
+
+Uint8List _drawGrain(void _) => PaperGrain.draw();

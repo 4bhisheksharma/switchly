@@ -101,9 +101,17 @@ abstract final class PaperGrain {
     var state = seed;
     return () {
       state = (state + 0x6D2B79F5) & bits;
-      var t = ((state ^ (state >>> 15)) * (1 | state)) & bits;
-      t = ((t + (((t ^ (t >>> 7)) * (61 | t)) & bits)) & bits) ^ t;
+      var t = _multiply(state ^ (state >>> 15), 1 | state);
+      t = ((t + _multiply(t ^ (t >>> 7), 61 | t)) & bits) ^ t;
       return (t ^ (t >>> 14)) / (bits + 1);
     };
+  }
+
+  /// The lowest 32 bits of a product, in two halves: whole numbers on the web are only exact up to
+  /// 53 bits, and the full product needs 64.
+  static int _multiply(int a, int b) {
+    final low = (a & 0xFFFF) * b;
+    final high = ((a >>> 16) * b) & 0xFFFF;
+    return (low + high * 0x10000) & 0xFFFFFFFF;
   }
 }
