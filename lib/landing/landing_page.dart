@@ -505,6 +505,7 @@ class _Footer extends StatelessWidget {
                 ('GitHub', AppConfig.githubRepoUrl),
                 ('Privacy', AppConfig.privacyPolicyUrl),
                 ('GPL-3.0 licence', AppConfig.licenseUrl),
+                ('Part of Use This Web', AppConfig.useThisWebUrl),
               ])
                 TextButton(
                   onPressed: () => openUrl(url),

@@ -21,6 +21,9 @@ abstract final class AppConfig {
   /// Official repository URL on GitHub.
   static const String githubRepoUrl = 'https://github.com/4bhisheksharma/switchly';
 
+  /// The site Switchly's landing page belongs to.
+  static const String useThisWebUrl = 'https://www.usethisweb.com/';
+
   /// Official Google Play Store listing for Switchly.
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=app.utils.switchly';
