@@ -1,12 +1,12 @@
 /// Central application configuration, versioning metadata, and external resource URLs.
 abstract final class AppConfig {
   /// App version name, matching pubspec.yaml.
-  static const String versionName = '0.0.14';
+  static const String versionName = '0.0.17';
 
   /// App version code, matching pubspec.yaml.
-  static const int versionCode = 14;
+  static const int versionCode = 17;
 
-  /// Full version string (e.g. "0.0.13+13").
+  /// Full version string (e.g. "0.0.17+17").
   static const String fullVersion = '$versionName+$versionCode';
 
   /// Official hosted Privacy Policy URL.

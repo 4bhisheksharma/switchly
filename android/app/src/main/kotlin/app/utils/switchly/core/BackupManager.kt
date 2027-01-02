@@ -45,6 +45,7 @@ object BackupManager {
         "flutter.closed_testing_prompt_handled",
         "flutter.closed_testing_submitted_email",
         "flutter.closed_testing_submitted_at",
+        "flutter.github_sunset_remind_at",
     )
 
     fun defaultBackupFilename(): String {

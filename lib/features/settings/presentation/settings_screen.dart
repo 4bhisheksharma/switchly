@@ -443,17 +443,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             active: closedTestingState.hasSubmitted,
                             size: 40,
                           ),
-                          title: const Text('Join Play Store Closed Testing'),
+                          title: const Text('Move to Google Play'),
                           subtitle: Text(
                             closedTestingState.hasSubmitted
                                 ? 'Requested for ${closedTestingState.submittedEmail} · Open Play Store'
-                                : 'Download Switchly from Google Play Store instead',
+                                : 'GitHub releases are ending. Get your Play invite',
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               StatusPill(
-                                closedTestingState.hasSubmitted ? 'Requested' : 'Beta',
+                                closedTestingState.hasSubmitted ? 'Requested' : 'Ending',
                                 highlighted: closedTestingState.hasSubmitted,
                               ),
                               const SizedBox(width: 4),

@@ -59,8 +59,9 @@ abstract final class PrefKeys {
   /// JSON: `{"ussdCode": String}`: the operator's balance code, e.g. `*400#`.
   static const balanceCheckConfig = 'balance_check_config';
 
-  /// bool: whether the one-time Play Closed Testing invitation prompt has been handled.
-  static const closedTestingPromptHandled = 'closed_testing_prompt_handled';
+  /// String: ISO-8601 time after which the GitHub edition may again show its "moving to Google
+  /// Play" notice at startup. Absent until the notice has been seen once.
+  static const githubSunsetRemindAt = 'github_sunset_remind_at';
 
   /// String: Google email submitted for Play Closed Testing access, if any.
   static const closedTestingSubmittedEmail = 'closed_testing_submitted_email';

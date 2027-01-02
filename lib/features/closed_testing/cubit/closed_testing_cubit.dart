@@ -6,7 +6,7 @@ import 'closed_testing_state.dart';
 
 export 'closed_testing_state.dart';
 
-/// Controls installation-source eligibility, one-time Closed Testing prompt dismissal,
+/// Controls installation-source eligibility, the GitHub edition's "moving to Play" notice,
 /// and email request submission.
 class ClosedTestingCubit extends Cubit<ClosedTestingState> {
   ClosedTestingCubit(this.repository) : super(const ClosedTestingState());
@@ -28,12 +28,12 @@ class ClosedTestingCubit extends Cubit<ClosedTestingState> {
         return;
       }
 
-      final handled = await repository.isPromptHandled();
+      final snoozed = await repository.isNoticeSnoozed();
       final saved = await repository.getSavedSubmission();
       emit(ClosedTestingState(
         loading: false,
         eligible: true,
-        promptHandled: handled || saved != null,
+        promptHandled: snoozed,
         submittedEmail: saved?.email,
         submittedAt: saved?.submittedAt,
         appVersion: version,
@@ -47,10 +47,14 @@ class ClosedTestingCubit extends Cubit<ClosedTestingState> {
     }
   }
 
-  /// Permanently suppresses the automatic startup invitation.
+  /// Quiets the startup notice for a few days.
   Future<void> dismissAutoPrompt() async {
     if (!state.promptHandled) {
-      await repository.markPromptHandled();
+      await repository.snoozeNotice(
+        state.hasSubmitted
+            ? ClosedTestingRepository.remindAfterRequest
+            : ClosedTestingRepository.remindAfter,
+      );
     }
     emit(state.copyWith(promptHandled: true, clearError: true));
   }

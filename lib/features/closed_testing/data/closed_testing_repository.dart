@@ -26,6 +26,12 @@ class ClosedTestingRepository {
   static const String accessRequestSubject =
       'Switchly - Closed Testing Access Request';
 
+  /// How long the startup notice stays quiet after it is closed.
+  static const Duration remindAfter = Duration(days: 3);
+
+  /// The same, once an invite was requested and the person is waiting for it.
+  static const Duration remindAfterRequest = Duration(days: 7);
+
   final QsChannel channel;
   final EmailSubmissionService _emailService;
   InstallSourceInfo? _cachedSource;
@@ -47,14 +53,19 @@ class ClosedTestingRepository {
     return _cachedVersionLabel = 'v${AppConfig.fullVersion}';
   }
 
-  Future<bool> isPromptHandled() async {
+  /// Whether the startup notice was seen recently enough to stay quiet for now.
+  Future<bool> isNoticeSnoozed() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(PrefKeys.closedTestingPromptHandled) ?? false;
+    final remindAt = DateTime.tryParse(prefs.getString(PrefKeys.githubSunsetRemindAt) ?? '');
+    return remindAt != null && DateTime.now().isBefore(remindAt);
   }
 
-  Future<void> markPromptHandled() async {
+  Future<void> snoozeNotice(Duration duration) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(PrefKeys.closedTestingPromptHandled, true);
+    await prefs.setString(
+      PrefKeys.githubSunsetRemindAt,
+      DateTime.now().add(duration).toUtc().toIso8601String(),
+    );
   }
 
   Future<ClosedTestingSubmissionRecord?> getSavedSubmission() async {
@@ -120,10 +131,10 @@ class ClosedTestingRepository {
       },
     );
 
+    await snoozeNotice(remindAfterRequest);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(PrefKeys.closedTestingSubmittedEmail, normalized);
     await prefs.setString(PrefKeys.closedTestingSubmittedAt, timestampIso);
-    await prefs.setBool(PrefKeys.closedTestingPromptHandled, true);
 
     return ClosedTestingSubmissionRecord(
       email: normalized,

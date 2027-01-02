@@ -26,8 +26,8 @@ class ClosedTestingState extends Equatable {
   bool get hasSubmitted =>
       submittedEmail != null && submittedEmail!.trim().isNotEmpty;
 
-  bool get shouldShowAutoPrompt =>
-      !loading && eligible && !promptHandled && !hasSubmitted;
+  /// Also true for people who already asked for an invite: they still have to switch.
+  bool get shouldShowAutoPrompt => !loading && eligible && !promptHandled;
 
   ClosedTestingState copyWith({
     bool? loading,

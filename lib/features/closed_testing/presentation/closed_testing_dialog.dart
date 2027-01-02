@@ -4,15 +4,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../core/ui/app_motion.dart';
+import '../../../core/ui/inset_decoration.dart';
+import '../../../core/ui/stamp_colors.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/tile_icon.dart';
 import '../../feedback/data/email_submission_service.dart';
+import '../../settings/data/backup_repository.dart';
 import '../cubit/closed_testing_cubit.dart';
 
-/// Opens the Google Play Closed Testing invitation dialogue.
+/// Tells people on the GitHub edition that it is being discontinued, and walks them through the
+/// move to Google Play: back up, request a closed testing invite, install.
 ///
-/// When [fromAutoPrompt] is true, any dismissal (`Maybe Later` or back navigation)
-/// permanently marks the one-time startup prompt as handled.
+/// When [fromAutoPrompt] is true, any dismissal (`Remind me later` or back navigation) quiets
+/// the startup notice for a few days.
 Future<void> showClosedTestingDialog(
   BuildContext context, {
   bool fromAutoPrompt = false,
@@ -47,6 +52,11 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _emailController;
   String _currentInput = '';
+  bool _backingUp = false;
+  bool _backedUp = false;
+
+  /// The result of the last backup: what was saved, or why it failed.
+  String? _backupMessage;
 
   @override
   void initState() {
@@ -105,6 +115,29 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
     }
   }
 
+  Future<void> _backUp() async {
+    if (_backingUp) return;
+    HapticFeedback.selectionClick();
+    final channel = context.read<ClosedTestingCubit>().repository.channel;
+    setState(() => _backingUp = true);
+    try {
+      final result = await BackupRepository(channel).exportBackup();
+      if (!mounted || result.cancelled) return;
+      setState(() {
+        _backedUp = true;
+        _backupMessage = 'Saved ${result.formatSummary()}. Keep the file somewhere safe.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _backedUp = false;
+        _backupMessage = 'Backup failed. Try again, or use Settings → Backup & Restore.';
+      });
+    } finally {
+      if (mounted) setState(() => _backingUp = false);
+    }
+  }
+
   Future<void> _openMailFallback() async {
     HapticFeedback.selectionClick();
     final email = _emailController.text.trim();
@@ -115,6 +148,20 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
       );
     }
   }
+
+  List<Widget> _installStep({required bool enabled}) => [
+        const _Step(
+          number: 3,
+          title: 'Flip to Play',
+          message: 'Once you are in, install Switchly from Google Play. Until then the page may say it was not found.',
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: enabled ? _openPlayStore : null,
+          icon: const Icon(Symbols.open_in_new_rounded, size: 16),
+          label: const Text('Open Google Play'),
+        ),
+      ];
 
   String _formatDate(DateTime dt) {
     final local = dt.toLocal();
@@ -172,19 +219,10 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
               children: [
                 Row(
                   children: [
-                    const TileIcon(Symbols.shop_rounded, active: true, size: 46),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const StatusPill('Google Play · Closed Beta', highlighted: true),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Help Us Improve Switchly!',
-                            style: theme.textTheme.titleLarge,
-                          ),
-                        ],
+                    const Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: StatusPill('GitHub edition: signing off', highlighted: true),
                       ),
                     ),
                     if (!state.isSubmitting && !state.justSucceeded)
@@ -195,31 +233,61 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                const _EditionSwitch(),
                 const SizedBox(height: 16),
+                Text('One last switch to flip', style: theme.textTheme.titleLarge),
+                const SizedBox(height: 8),
                 Text(
-                  'Switchly is now available on Google Play through our Closed Testing program!',
+                  'GitHub releases of Switchly are being discontinued. Its new home is Google Play, where updates install themselves.',
                   style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Join the testing program to receive updates directly through Google Play, making it easier to install new versions and keep Switchly up to date.\n\nWe would love to have you as one of our testers!',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                  'The Play version is still in closed testing, so you need an invite to get in.',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 18),
+                _Step(
+                  number: 1,
+                  done: _backedUp,
+                  title: 'Pack your things',
+                  message:
+                      'Android may make you uninstall this version first, which erases its data. Save a backup now and import it on the Play version. Notification Vault history is not included.',
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: _backingUp || state.isSubmitting ? null : _backUp,
+                  icon: const Icon(Symbols.save_rounded, size: 16),
+                  label: Text(_backedUp ? 'Back up again' : 'Back up now'),
+                ),
+                if (_backupMessage != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _backupMessage!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: _backedUp ? context.stamp.good : scheme.error,
+                    ),
                   ),
+                ],
+                const SizedBox(height: 18),
+                _Step(
+                  number: 2,
+                  done: state.hasSubmitted,
+                  title: 'Get your invite',
+                  message: 'Send the Google account you use on the Play Store.',
                 ),
                 const SizedBox(height: 12),
-                const _DataLossWarningCard(),
-                const SizedBox(height: 14),
                 if (state.justSucceeded) ...[
                   _StatusNoticeCard(
                     color: scheme.tertiary,
                     icon: Symbols.check_circle_rounded,
-                    title: 'Access Request Submitted',
+                    title: 'Invite requested',
                     message:
-                        'Submitted ${state.submittedEmail}. You will receive an email once your account is added to Google Play Closed Testing.',
-                    actionLabel: 'Open Google Play Store',
-                    onAction: _openPlayStore,
+                        'Requested for ${state.submittedEmail}. You will get an email once your account is added.',
                   ),
+                  const SizedBox(height: 18),
+                  ..._installStep(enabled: true),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () => Navigator.of(context).pop(),
@@ -230,12 +298,10 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
                     _StatusNoticeCard(
                       color: scheme.tertiary,
                       icon: Symbols.verified_rounded,
-                      title: 'Request on file',
+                      title: 'Invite already requested',
                       message: state.submittedAt != null
                           ? 'Requested for ${state.submittedEmail}\n${_formatDate(state.submittedAt!)}'
                           : 'Requested for ${state.submittedEmail}',
-                      actionLabel: 'Open Google Play Store',
-                      onAction: _openPlayStore,
                     ),
                     const SizedBox(height: 14),
                   ],
@@ -333,22 +399,16 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
                           )
                         : Text(
                             isSameSubmittedEmail
-                                ? 'Resend Request'
-                                : 'Join Closed Testing',
+                                ? 'Resend request'
+                                : 'Request my invite',
                           ),
                   ),
-                  if (!state.hasSubmitted) ...[
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: state.isSubmitting ? null : _openPlayStore,
-                      icon: const Icon(Symbols.open_in_new_rounded, size: 16),
-                      label: const Text('Open Google Play Store'),
-                    ),
-                  ],
+                  const SizedBox(height: 18),
+                  ..._installStep(enabled: !state.isSubmitting),
                   const SizedBox(height: 6),
                   TextButton(
                     onPressed: state.isSubmitting ? null : _dismiss,
-                    child: Text(widget.fromAutoPrompt ? 'Maybe Later' : 'Close'),
+                    child: Text(widget.fromAutoPrompt ? 'Remind me later' : 'Close'),
                   ),
                 ],
               ],
@@ -360,47 +420,132 @@ class _ClosedTestingDialogState extends State<_ClosedTestingDialog> {
   }
 }
 
-class _DataLossWarningCard extends StatelessWidget {
-  const _DataLossWarningCard();
+/// Two keys in a dark slot, GitHub and Play. Shortly after it appears, the GitHub lamp goes out
+/// and the Play key latches down instead.
+class _EditionSwitch extends StatefulWidget {
+  const _EditionSwitch();
 
-  static const Color _amber = Color(0xFFF59E0B);
+  @override
+  State<_EditionSwitch> createState() => _EditionSwitchState();
+}
+
+class _EditionSwitchState extends State<_EditionSwitch> with SingleTickerProviderStateMixin {
+  late final AnimationController _flip = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.isReduced(context)) {
+      _flip.value = 1;
+    } else if (_flip.isDismissed) {
+      _flip.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _flip.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.stamp;
+    return ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: InsetDecoration(
+          radius: 10,
+          color: c.tube,
+          insets: const [BoxShadow(offset: Offset(0, 2), blurRadius: 3)],
+        ),
+        child: AnimatedBuilder(
+          animation: _flip,
+          builder: (context, _) {
+            final onPlay = _flip.value >= 0.75;
+            return Row(
+              children: [
+                _edition(Symbols.code_rounded, 'GitHub', active: !onPlay),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      // Lights up one arrow after another on the way to Play.
+                      for (var i = 0; i < 3; i++)
+                        Icon(
+                          Symbols.chevron_right_rounded,
+                          size: 20,
+                          color: c.phosphor.withValues(
+                            alpha: _flip.value >= 0.3 + i * 0.15 ? 1 : 0.2,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                _edition(Symbols.shop_rounded, 'Play', active: onPlay),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _edition(IconData icon, String label, {required bool active}) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TileIcon(icon, active: active, size: 48),
+          const SizedBox(height: 6),
+          StatusPill(label, highlighted: active),
+        ],
+      );
+}
+
+/// A numbered step of the move, ticked off when [done].
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.number,
+    required this.title,
+    required this.message,
+    this.done = false,
+  });
+
+  final int number;
+  final String title;
+  final String message;
+  final bool done;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: _amber.withValues(alpha: dark ? 0.12 : 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _amber.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: Icon(
-              Symbols.warning_amber_rounded,
-              size: 18,
-              color: _amber,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'You may lose your app data (Payment QRs, Quick Texts, Reminders & settings) when switching to the Google Play version. Back up once from Settings → Backup & Restore first, then import your backup after installing from Google Play.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurface,
-                height: 1.35,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          label: done ? 'Done' : null,
+          child: StatusPill(done ? '✓' : '$number', highlighted: done),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 2),
+              Text(
+                message,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.35,
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -411,16 +556,12 @@ class _StatusNoticeCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
-    required this.actionLabel,
-    required this.onAction,
   });
 
   final Color color;
   final IconData icon;
   final String title;
   final String message;
-  final String actionLabel;
-  final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -453,12 +594,6 @@ class _StatusNoticeCard extends StatelessWidget {
           Text(
             message,
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: onAction,
-            icon: const Icon(Symbols.open_in_new_rounded, size: 16),
-            label: Text(actionLabel),
           ),
         ],
       ),
